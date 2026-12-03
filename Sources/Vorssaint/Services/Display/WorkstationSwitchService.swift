@@ -75,6 +75,13 @@ final class WorkstationSwitchService: ObservableObject {
     private static let pinnedClient = deskflowDirectory.appendingPathComponent("tls/trusted-clients")
 
     var lanAddress: String {
+        let profile = Self.deskflowDirectory.appendingPathComponent("Deskflow.conf")
+        if let configuration = try? String(contentsOf: profile, encoding: .utf8),
+           let binding = configuration.range(of: #"(?m)^\[core\]\r?\n[^\[]*?^interface=([0-9.]+)\r?$"#,
+                                             options: .regularExpression),
+           let line = configuration[binding].split(whereSeparator: \.isNewline).last {
+            return String(line.dropFirst("interface=".count))
+        }
         var interfaces: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&interfaces) == 0, let first = interfaces else { return ProcessInfo.processInfo.hostName }
         defer { freeifaddrs(first) }

@@ -28,12 +28,17 @@ section: options
     keystroke(Control+Alt+\) = switchToNextScreen
 end
 EOF
+binding=""
+if [[ -f "$profile/Deskflow.conf" ]]; then
+    binding="$(awk '/^\[/ { core = ($0 == "[core]") } core && /^interface=[0-9.]+$/ { print; exit }' "$profile/Deskflow.conf")"
+fi
 cat > "$profile/Deskflow.conf" <<EOF
 [core]
 computerName=workstation-mac
 port=24800
 startedBefore=true
 useHooks=true
+$binding
 
 [log]
 level=INFO
