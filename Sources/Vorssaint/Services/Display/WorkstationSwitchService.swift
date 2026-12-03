@@ -34,6 +34,9 @@ final class WorkstationSwitchService: ObservableObject {
     private var deskflow: Process?
     private var deskflowOutput: Pipe?
     private var restartDeskflow = false
+    private var stoppingDeskflow = false
+    private var deskflowRecovery: DispatchWorkItem?
+    private var consecutiveDeskflowExits = 0
     private var generation = 0
     private var fadeGeneration = 0
     private let fade = WorkstationFade()
@@ -72,6 +75,13 @@ final class WorkstationSwitchService: ObservableObject {
     private static let pinnedClient = deskflowDirectory.appendingPathComponent("tls/trusted-clients")
 
     var lanAddress: String {
+        let profile = Self.deskflowDirectory.appendingPathComponent("Deskflow.conf")
+        if let configuration = try? String(contentsOf: profile, encoding: .utf8),
+           let binding = configuration.range(of: #"(?m)^\[core\]\r?\n[^\[]*?^interface=([0-9.]+)\r?$"#,
+                                             options: .regularExpression),
+           let line = configuration[binding].split(whereSeparator: \.isNewline).last {
+            return String(line.dropFirst("interface=".count))
+        }
         var interfaces: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&interfaces) == 0, let first = interfaces else { return ProcessInfo.processInfo.hostName }
         defer { freeifaddrs(first) }
@@ -248,7 +258,7 @@ final class WorkstationSwitchService: ObservableObject {
     }
 
     private func startDeskflow() {
-        guard deskflow == nil else { return }
+        guard deskflow == nil, deskflowRecovery == nil else { return }
         guard AXIsProcessTrusted() else {
             status = DisplayControlText.text("請先允許實用小工具使用輔助使用。", "Allow this app in macOS Accessibility before starting Deskflow.")
             return
@@ -268,6 +278,7 @@ final class WorkstationSwitchService: ObservableObject {
             return
         }
         let process = Process()
+        let startedAt = ProcessInfo.processInfo.systemUptime
         let output = Pipe()
         let reader = FileHandleLogReader { [weak self, weak process] line in
             DispatchQueue.main.async {
@@ -293,12 +304,17 @@ final class WorkstationSwitchService: ObservableObject {
                     self.syncWithPreferences()
                     return
                 }
+                if !self.stoppingDeskflow {
+                    self.recoverDeskflow(startedAt: startedAt)
+                    return
+                }
                 self.status = DisplayControlText.text("Deskflow 伺服器已停止，請查看設定資料夾的日誌。",
                                                       "Deskflow stopped. Check the log in its profile folder.")
             }
         }
         do {
             try process.run()
+            stoppingDeskflow = false
             deskflow = process
             deskflowOutput = output
             status = DisplayControlText.text("Deskflow 伺服器已啟動。按 \(Self.shortcutLabel) 切換輸入和畫面。",
@@ -310,10 +326,36 @@ final class WorkstationSwitchService: ObservableObject {
     }
 
     private func stopDeskflow() {
+        stoppingDeskflow = true
         restartDeskflow = false
+        deskflowRecovery?.cancel()
+        deskflowRecovery = nil
+        consecutiveDeskflowExits = 0
         clientConnected = false
         resetDeskflowEffects()
         if let process = deskflow, process.isRunning { process.terminate() }
+    }
+
+    private func recoverDeskflow(startedAt: TimeInterval) {
+        if ProcessInfo.processInfo.systemUptime - startedAt >= 60 {
+            consecutiveDeskflowExits = 0
+        }
+        guard consecutiveDeskflowExits < 3 else {
+            status = DisplayControlText.text("區網輸入連續停止，請重新啟用伺服器或查看日誌。",
+                                             "LAN input stopped repeatedly. Re-enable the server or check its log.")
+            return
+        }
+        let delay = 2 << consecutiveDeskflowExits
+        consecutiveDeskflowExits += 1
+        status = DisplayControlText.text("區網輸入意外停止，正在重新啟動。",
+                                         "LAN input exited unexpectedly. Restarting.")
+        let recovery = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.deskflowRecovery = nil
+            self.syncWithPreferences()
+        }
+        deskflowRecovery = recovery
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(delay), execute: recovery)
     }
 
     private func handleDeskflowLine(_ line: String) {

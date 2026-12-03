@@ -17,9 +17,12 @@ final class WorkstationPairingCode {
 
     init?(host: String, fingerprint: String) throws {
         address = host.split(separator: ".").compactMap { UInt8($0) }
-        guard address.count == 4, fingerprint.count == 64, let pin = Self.decodePin(fingerprint) else { return nil }
+        guard let localAddress = IPv4Address(host), address.count == 4,
+              fingerprint.count == 64, let pin = Self.decodePin(fingerprint) else { return nil }
         serverPin = pin
-        listener = try NWListener(using: .tcp)
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(localAddress), port: .any)
+        listener = try NWListener(using: parameters)
     }
 
     func start(onCode: @escaping (String) -> Void, onEnd: @escaping (Error?) -> Void,
