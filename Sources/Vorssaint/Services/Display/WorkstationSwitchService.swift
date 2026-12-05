@@ -4,6 +4,7 @@ import QuartzCore
 import ApplicationServices
 import Darwin
 import Carbon.HIToolbox
+import Network
 
 enum WorkstationInputResult {
     case current(UInt16)
@@ -37,6 +38,11 @@ final class WorkstationSwitchService: ObservableObject {
     private var stoppingDeskflow = false
     private var deskflowRecovery: DispatchWorkItem?
     private var consecutiveDeskflowExits = 0
+    private var networkMonitor: NWPathMonitor?
+    private var workspaceObservers: [NSObjectProtocol] = []
+    private var networkRestart: DispatchWorkItem?
+    private var wiredReady = false
+    private var sleeping = false
     private var generation = 0
     private var fadeGeneration = 0
     private let fade = WorkstationFade()
@@ -227,14 +233,81 @@ final class WorkstationSwitchService: ObservableObject {
         hotkey.onPress = { [weak self] in self?.switchToWindows() }
         shortcutAvailable = hotkey.sync(enabled: enabled && !usesDeskflow,
                                         shortcut: Self.shortcut, storageKey: DefaultsKey.workstationShortcut)
-        if usesDeskflow { startDeskflow() } else { stopDeskflow() }
+        if usesDeskflow {
+            watchWorkstationNetwork()
+            startDeskflow()
+        } else {
+            stopWatchingWorkstationNetwork()
+            stopDeskflow()
+        }
     }
 
     func stop() {
         generation &+= 1
         cancelPairingCode()
         hotkey.unregister()
+        stopWatchingWorkstationNetwork()
         stopDeskflow()
+    }
+
+    private func watchWorkstationNetwork() {
+        guard networkMonitor == nil else { return }
+        let monitor = NWPathMonitor(requiredInterfaceType: .wiredEthernet)
+        networkMonitor = monitor
+        monitor.pathUpdateHandler = { [weak self, weak monitor] path in
+            let ready = path.status == .satisfied
+            DispatchQueue.main.async {
+                guard let self, let monitor, self.networkMonitor === monitor else { return }
+                guard self.wiredReady != ready else { return }
+                self.wiredReady = ready
+                self.refreshWorkstationNetwork()
+            }
+        }
+        monitor.start(queue: DispatchQueue(label: "com.imstevelin.workstation-network"))
+        let center = NSWorkspace.shared.notificationCenter
+        workspaceObservers = [
+            center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.sleeping = true
+                self?.refreshWorkstationNetwork()
+            },
+            center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.sleeping = false
+                self?.refreshWorkstationNetwork()
+            }
+        ]
+    }
+
+    private func stopWatchingWorkstationNetwork() {
+        networkMonitor?.cancel()
+        networkMonitor = nil
+        networkRestart?.cancel()
+        networkRestart = nil
+        let center = NSWorkspace.shared.notificationCenter
+        for observer in workspaceObservers { center.removeObserver(observer) }
+        workspaceObservers.removeAll()
+        wiredReady = false
+        sleeping = false
+    }
+
+    private func refreshWorkstationNetwork() {
+        networkRestart?.cancel()
+        networkRestart = nil
+        // Stop a suspended engine as well as an exited engine. A live process
+        // can retain a failed listener or event tap after a dock is unplugged.
+        stopDeskflow()
+        guard wiredReady, !sleeping else {
+            status = DisplayControlText.text("等待有線網路恢復後自動連線。",
+                                             "Waiting for wired networking to reconnect.")
+            return
+        }
+        let restart = DispatchWorkItem { [weak self] in
+            guard let self, self.networkMonitor != nil, self.wiredReady, !self.sleeping else { return }
+            self.networkRestart = nil
+            self.restartDeskflow = self.deskflow != nil
+            self.syncWithPreferences()
+        }
+        networkRestart = restart
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: restart)
     }
 
     func openDeskflowDirectory() {
@@ -258,6 +331,7 @@ final class WorkstationSwitchService: ObservableObject {
     }
 
     private func startDeskflow() {
+        guard wiredReady, !sleeping, networkRestart == nil else { return }
         guard deskflow == nil, deskflowRecovery == nil else { return }
         guard AXIsProcessTrusted() else {
             status = DisplayControlText.text("請先允許實用小工具使用輔助使用。", "Allow this app in macOS Accessibility before starting Deskflow.")
@@ -359,7 +433,15 @@ final class WorkstationSwitchService: ObservableObject {
     }
 
     private func handleDeskflowLine(_ line: String) {
-        if line.contains("accepted client connection") {
+        if line.contains("FATAL: failed to start server:") {
+            clientConnected = false
+            resetDeskflowEffects()
+            // Deskflow can remain alive after its listener fails on resume.
+            // Let the existing bounded exit recovery rebuild the listener.
+            if let process = deskflow, process.isRunning { process.terminate() }
+            status = DisplayControlText.text("區網伺服器啟動失敗，正在恢復連線。",
+                                             "The LAN server failed to start. Recovering.")
+        } else if line.contains("accepted client connection") {
             clientConnected = true
             if !keyRelay.start() {
                 status = DisplayControlText.text("工作台按鍵轉送無法啟動。請在 macOS 隱私權設定允許實用小工具監控輸入。",

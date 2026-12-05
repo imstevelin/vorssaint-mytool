@@ -44,7 +44,9 @@ jobs:
         run: python3 Tests/UpstreamAssessmentTests.py
 
       - name: Workstation pairing tests
-        run: python3 Tests/WorkstationPairingIntegrationTests.py
+        run: |
+          python3 Tests/WorkstationPairingIntegrationTests.py
+          python3 Tests/WorkstationReconnectIntegrationTests.py
 
   build:
     name: Build & selftest
