@@ -40,7 +40,7 @@ final class WorkstationSwitchService: ObservableObject {
     private var consecutiveDeskflowExits = 0
     private var networkMonitor: NWPathMonitor?
     private var workspaceObservers: [NSObjectProtocol] = []
-    private var unlockObserver: NSObjectProtocol?
+    private var lockObservers: [NSObjectProtocol] = []
     private var networkRestart: DispatchWorkItem?
     private var wakeInputCheck: DispatchWorkItem?
     private var reclaimMacInput = false
@@ -48,6 +48,7 @@ final class WorkstationSwitchService: ObservableObject {
     private var returningToMac = false
     private var wiredReady = false
     private var sleeping = false
+    private var screenLocked = false
     private var generation = 0
     private var fadeGeneration = 0
     private let fade = WorkstationFade()
@@ -61,6 +62,10 @@ final class WorkstationSwitchService: ObservableObject {
     @Published private(set) var clientConnected = false
     @Published private(set) var pairingCode = ""
     private var pairingInvitation: WorkstationPairingCode?
+
+    private var systemScreenLocked: Bool {
+        KeepAwakeAutomationSupport.isScreenLocked(sessionDictionary: CGSessionCopyCurrentDictionary() as? [String: Any])
+    }
 
     private var settings: (mac: WorkstationPort, windows: WorkstationPort)? {
         let defaults = UserDefaults.standard
@@ -280,6 +285,10 @@ final class WorkstationSwitchService: ObservableObject {
                 self?.refreshWorkstationNetwork()
                 self?.checkInputAfterWake()
             },
+            center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
+                guard let self, !self.keyRelay.forwarding else { return }
+                self.reclaimMacInput = true
+            },
             center.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
                 self?.checkInputAfterWake()
             },
@@ -287,9 +296,15 @@ final class WorkstationSwitchService: ObservableObject {
                 self?.checkInputAfterWake()
             },
         ]
-        unlockObserver = DistributedNotificationCenter.default().addObserver(
-            forName: Notification.Name("com.apple.screenIsUnlocked"), object: nil, queue: .main
-        ) { [weak self] _ in self?.checkInputAfterWake() }
+        screenLocked = systemScreenLocked
+        let distributed = DistributedNotificationCenter.default()
+        lockObservers = [
+            distributed.addObserver(forName: Notification.Name("com.apple.screenIsLocked"),
+                                    object: nil, queue: .main) { [weak self] _ in self?.setScreenLocked(true) },
+            distributed.addObserver(forName: Notification.Name("com.apple.screenIsUnlocked"),
+                                    object: nil, queue: .main) { [weak self] _ in self?.setScreenLocked(false) },
+        ]
+        if screenLocked { setScreenLocked(true) }
     }
 
     private func stopWatchingWorkstationNetwork() {
@@ -300,14 +315,22 @@ final class WorkstationSwitchService: ObservableObject {
         let center = NSWorkspace.shared.notificationCenter
         for observer in workspaceObservers { center.removeObserver(observer) }
         workspaceObservers.removeAll()
-        if let unlockObserver { DistributedNotificationCenter.default().removeObserver(unlockObserver) }
-        unlockObserver = nil
+        for observer in lockObservers { DistributedNotificationCenter.default().removeObserver(observer) }
+        lockObservers.removeAll()
         wakeInputCheck?.cancel()
         wakeInputCheck = nil
         reclaimMacInput = false
         reclaimingDisplay = false
         wiredReady = false
         sleeping = false
+        screenLocked = false
+    }
+
+    private func setScreenLocked(_ locked: Bool) {
+        screenLocked = locked
+        if locked { reclaimMacInput = true }
+        refreshWorkstationNetwork()
+        checkInputAfterWake()
     }
 
     private func refreshWorkstationNetwork() {
@@ -316,13 +339,14 @@ final class WorkstationSwitchService: ObservableObject {
         // Stop a suspended engine as well as an exited engine. A live process
         // can retain a failed listener or event tap after a dock is unplugged.
         stopDeskflow(reclaimDisplay: true)
-        guard wiredReady, !sleeping else {
-            status = DisplayControlText.text("等待有線網路恢復後自動連線。",
-                                             "Waiting for wired networking to reconnect.")
+        guard wiredReady, !sleeping, !screenLocked else {
+            status = screenLocked
+                ? DisplayControlText.text("解鎖 Mac 後會自動恢復區網輸入。", "LAN input resumes after unlocking the Mac.")
+                : DisplayControlText.text("等待有線網路恢復後自動連線。", "Waiting for wired networking to reconnect.")
             return
         }
         let restart = DispatchWorkItem { [weak self] in
-            guard let self, self.networkMonitor != nil, self.wiredReady, !self.sleeping else { return }
+            guard let self, self.networkMonitor != nil, self.wiredReady, !self.sleeping, !self.screenLocked else { return }
             self.networkRestart = nil
             self.restartDeskflow = self.deskflow != nil
             self.syncWithPreferences()
@@ -386,7 +410,7 @@ final class WorkstationSwitchService: ObservableObject {
     }
 
     private func startDeskflow() {
-        guard wiredReady, !sleeping, networkRestart == nil else { return }
+        guard wiredReady, !sleeping, !screenLocked, networkRestart == nil else { return }
         guard deskflow == nil, deskflowRecovery == nil else { return }
         guard AXIsProcessTrusted() else {
             status = DisplayControlText.text("請先允許實用小工具使用輔助使用。", "Allow this app in macOS Accessibility before starting Deskflow.")
@@ -507,7 +531,14 @@ final class WorkstationSwitchService: ObservableObject {
             clientConnected = false
             resetDeskflowEffects(reclaimDisplay: true)
         } else if line.contains(#"switch from "workstation-mac" to "workstation-windows""#) {
-            transitionDeskflow(toWindows: true)
+            if systemScreenLocked {
+                setScreenLocked(true)
+            } else {
+                transitionDeskflow(toWindows: true)
+            }
+        } else if line.contains(#"application "loginwindow" is blocking the keyboard"#), keyRelay.forwarding {
+            if systemScreenLocked { setScreenLocked(true) }
+            else { refreshWorkstationNetwork() }
         } else if line.contains(#"switch from "workstation-windows" to "workstation-mac""#) {
             transitionDeskflow(toWindows: false)
         } else if line.contains("failed to register hotkey") {
