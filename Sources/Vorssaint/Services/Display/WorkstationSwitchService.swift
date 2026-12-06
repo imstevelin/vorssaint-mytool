@@ -40,9 +40,15 @@ final class WorkstationSwitchService: ObservableObject {
     private var consecutiveDeskflowExits = 0
     private var networkMonitor: NWPathMonitor?
     private var workspaceObservers: [NSObjectProtocol] = []
+    private var lockObservers: [NSObjectProtocol] = []
     private var networkRestart: DispatchWorkItem?
+    private var wakeInputCheck: DispatchWorkItem?
+    private var reclaimMacInput = false
+    private var reclaimingDisplay = false
+    private var returningToMac = false
     private var wiredReady = false
     private var sleeping = false
+    private var screenLocked = false
     private var generation = 0
     private var fadeGeneration = 0
     private let fade = WorkstationFade()
@@ -56,6 +62,10 @@ final class WorkstationSwitchService: ObservableObject {
     @Published private(set) var clientConnected = false
     @Published private(set) var pairingCode = ""
     private var pairingInvitation: WorkstationPairingCode?
+
+    private var systemScreenLocked: Bool {
+        KeepAwakeAutomationSupport.isScreenLocked(sessionDictionary: CGSessionCopyCurrentDictionary() as? [String: Any])
+    }
 
     private var settings: (mac: WorkstationPort, windows: WorkstationPort)? {
         let defaults = UserDefaults.standard
@@ -273,8 +283,28 @@ final class WorkstationSwitchService: ObservableObject {
             center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
                 self?.sleeping = false
                 self?.refreshWorkstationNetwork()
-            }
+                self?.checkInputAfterWake()
+            },
+            center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
+                guard let self, !self.keyRelay.forwarding else { return }
+                self.reclaimMacInput = true
+            },
+            center.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.checkInputAfterWake()
+            },
+            center.addObserver(forName: NSWorkspace.sessionDidBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.checkInputAfterWake()
+            },
         ]
+        screenLocked = systemScreenLocked
+        let distributed = DistributedNotificationCenter.default()
+        lockObservers = [
+            distributed.addObserver(forName: Notification.Name("com.apple.screenIsLocked"),
+                                    object: nil, queue: .main) { [weak self] _ in self?.setScreenLocked(true) },
+            distributed.addObserver(forName: Notification.Name("com.apple.screenIsUnlocked"),
+                                    object: nil, queue: .main) { [weak self] _ in self?.setScreenLocked(false) },
+        ]
+        if screenLocked { setScreenLocked(true) }
     }
 
     private func stopWatchingWorkstationNetwork() {
@@ -285,8 +315,22 @@ final class WorkstationSwitchService: ObservableObject {
         let center = NSWorkspace.shared.notificationCenter
         for observer in workspaceObservers { center.removeObserver(observer) }
         workspaceObservers.removeAll()
+        for observer in lockObservers { DistributedNotificationCenter.default().removeObserver(observer) }
+        lockObservers.removeAll()
+        wakeInputCheck?.cancel()
+        wakeInputCheck = nil
+        reclaimMacInput = false
+        reclaimingDisplay = false
         wiredReady = false
         sleeping = false
+        screenLocked = false
+    }
+
+    private func setScreenLocked(_ locked: Bool) {
+        screenLocked = locked
+        if locked { reclaimMacInput = true }
+        refreshWorkstationNetwork()
+        checkInputAfterWake()
     }
 
     private func refreshWorkstationNetwork() {
@@ -294,20 +338,55 @@ final class WorkstationSwitchService: ObservableObject {
         networkRestart = nil
         // Stop a suspended engine as well as an exited engine. A live process
         // can retain a failed listener or event tap after a dock is unplugged.
-        stopDeskflow()
-        guard wiredReady, !sleeping else {
-            status = DisplayControlText.text("等待有線網路恢復後自動連線。",
-                                             "Waiting for wired networking to reconnect.")
+        stopDeskflow(reclaimDisplay: true)
+        guard wiredReady, !sleeping, !screenLocked else {
+            status = screenLocked
+                ? DisplayControlText.text("解鎖 Mac 後會自動恢復區網輸入。", "LAN input resumes after unlocking the Mac.")
+                : DisplayControlText.text("等待有線網路恢復後自動連線。", "Waiting for wired networking to reconnect.")
             return
         }
         let restart = DispatchWorkItem { [weak self] in
-            guard let self, self.networkMonitor != nil, self.wiredReady, !self.sleeping else { return }
+            guard let self, self.networkMonitor != nil, self.wiredReady, !self.sleeping, !self.screenLocked else { return }
             self.networkRestart = nil
             self.restartDeskflow = self.deskflow != nil
             self.syncWithPreferences()
         }
         networkRestart = restart
         DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: restart)
+    }
+
+    private func checkInputAfterWake(attempts: Int = 4) {
+        wakeInputCheck?.cancel()
+        let check = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.wakeInputCheck = nil
+            guard self.networkMonitor != nil, !self.sleeping, SessionActivity.shared.isActive else { return }
+            self.reclaimDisplayIfNeeded()
+            guard let process = self.deskflow, process.isRunning, !self.stoppingDeskflow else { return }
+            // A locked session can still hold Secure Input after the display wakes.
+            // Wait for an unlock rather than rebuilding the tap inside that session.
+            if IsSecureEventInputEnabled() {
+                if attempts > 1 { self.checkInputAfterWake(attempts: attempts - 1) }
+                return
+            }
+            self.keyRelay.reenableIfNeeded()
+            guard Self.hasDisabledInputTap(pid: process.processIdentifier) else { return }
+            NSLog("Workstation: rebuilding Deskflow input capture after display wake")
+            self.refreshWorkstationNetwork()
+        }
+        wakeInputCheck = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.75, execute: check)
+    }
+
+    private static func hasDisabledInputTap(pid: pid_t) -> Bool {
+        var count: UInt32 = 0
+        guard CGGetEventTapList(0, nil, &count) == .success, count > 0 else { return false }
+        var taps = Array(repeating: CGEventTapInformation(), count: Int(count))
+        guard CGGetEventTapList(count, &taps, &count) == .success else { return false }
+        let keyboard = CGEventMask(1) << CGEventType.keyDown.rawValue
+        return taps.prefix(Int(count)).contains {
+            $0.tappingProcess == pid && $0.eventsOfInterest & keyboard != 0 && !$0.enabled
+        }
     }
 
     func openDeskflowDirectory() {
@@ -331,7 +410,7 @@ final class WorkstationSwitchService: ObservableObject {
     }
 
     private func startDeskflow() {
-        guard wiredReady, !sleeping, networkRestart == nil else { return }
+        guard wiredReady, !sleeping, !screenLocked, networkRestart == nil else { return }
         guard deskflow == nil, deskflowRecovery == nil else { return }
         guard AXIsProcessTrusted() else {
             status = DisplayControlText.text("請先允許實用小工具使用輔助使用。", "Allow this app in macOS Accessibility before starting Deskflow.")
@@ -372,7 +451,7 @@ final class WorkstationSwitchService: ObservableObject {
                 self.deskflowOutput?.fileHandleForReading.readabilityHandler = nil
                 self.deskflowOutput = nil
                 self.clientConnected = false
-                self.resetDeskflowEffects()
+                if !self.stoppingDeskflow { self.resetDeskflowEffects(reclaimDisplay: true) }
                 if self.restartDeskflow {
                     self.restartDeskflow = false
                     self.syncWithPreferences()
@@ -399,14 +478,14 @@ final class WorkstationSwitchService: ObservableObject {
         }
     }
 
-    private func stopDeskflow() {
+    private func stopDeskflow(reclaimDisplay: Bool = false) {
         stoppingDeskflow = true
         restartDeskflow = false
         deskflowRecovery?.cancel()
         deskflowRecovery = nil
         consecutiveDeskflowExits = 0
         clientConnected = false
-        resetDeskflowEffects()
+        resetDeskflowEffects(reclaimDisplay: reclaimDisplay)
         if let process = deskflow, process.isRunning { process.terminate() }
     }
 
@@ -435,7 +514,7 @@ final class WorkstationSwitchService: ObservableObject {
     private func handleDeskflowLine(_ line: String) {
         if line.contains("FATAL: failed to start server:") {
             clientConnected = false
-            resetDeskflowEffects()
+            resetDeskflowEffects(reclaimDisplay: true)
             // Deskflow can remain alive after its listener fails on resume.
             // Let the existing bounded exit recovery rebuild the listener.
             if let process = deskflow, process.isRunning { process.terminate() }
@@ -450,9 +529,16 @@ final class WorkstationSwitchService: ObservableObject {
         } else if line.contains("disconnecting client") || line.contains("forced disconnection of client")
                     || line.contains(#"jump from "workstation-windows" to "workstation-mac""#) {
             clientConnected = false
-            resetDeskflowEffects()
+            resetDeskflowEffects(reclaimDisplay: true)
         } else if line.contains(#"switch from "workstation-mac" to "workstation-windows""#) {
-            transitionDeskflow(toWindows: true)
+            if systemScreenLocked {
+                setScreenLocked(true)
+            } else {
+                transitionDeskflow(toWindows: true)
+            }
+        } else if line.contains(#"application "loginwindow" is blocking the keyboard"#), keyRelay.forwarding {
+            if systemScreenLocked { setScreenLocked(true) }
+            else { refreshWorkstationNetwork() }
         } else if line.contains(#"switch from "workstation-windows" to "workstation-mac""#) {
             transitionDeskflow(toWindows: false)
         } else if line.contains("failed to register hotkey") {
@@ -461,13 +547,53 @@ final class WorkstationSwitchService: ObservableObject {
         }
     }
 
-    private func resetDeskflowEffects() {
+    private func resetDeskflowEffects(reclaimDisplay: Bool) {
+        if reclaimDisplay && (keyRelay.forwarding || returningToMac) { reclaimMacInput = true }
         keyRelay.stop()
         fadeGeneration &+= 1
+        reclaimingDisplay = false
+        returningToMac = false
         fade.clear()
+        reclaimDisplayIfNeeded()
+    }
+
+    private func reclaimDisplayIfNeeded() {
+        guard reclaimMacInput, !reclaimingDisplay, !sleeping, SessionActivity.shared.isActive else { return }
+        reclaimingDisplay = true
+        recoverMacInput(epoch: fadeGeneration, deadline: ProcessInfo.processInfo.systemUptime + 8)
+    }
+
+    private func recoverMacInput(epoch: Int, deadline: TimeInterval) {
+        guard fadeGeneration == epoch, reclaimMacInput, !sleeping else { return }
+        guard ProcessInfo.processInfo.systemUptime < deadline else {
+            reclaimingDisplay = false
+            NSLog("Workstation: shared display did not become available during wake recovery")
+            return
+        }
+        let retry = { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                self?.recoverMacInput(epoch: epoch, deadline: deadline)
+            }
+        }
+        guard let monitor, CGDisplayIsAsleep(monitor) == 0, let settings else { retry(); return }
+        BrightnessService.shared.workstationInput(for: monitor, from: settings.windows.code,
+                                                  to: settings.mac.code) { [weak self] result in
+            guard let self, self.fadeGeneration == epoch else { return }
+            switch result {
+            case .current:
+                // If the panel is on a third source, keep the user's selection.
+                self.reclaimMacInput = false
+                self.reclaimingDisplay = false
+            case .sent, .unavailable, .dark:
+                retry()
+            }
+        }
     }
 
     private func transitionDeskflow(toWindows: Bool) {
+        reclaimMacInput = false
+        reclaimingDisplay = false
+        returningToMac = !toWindows
         keyRelay.forwarding = toWindows
         fadeGeneration &+= 1
         let epoch = fadeGeneration
@@ -509,6 +635,7 @@ final class WorkstationSwitchService: ObservableObject {
                                         inputSince: TimeInterval?, litSince: TimeInterval?) {
         guard fadeGeneration == epoch else { return }
         if ProcessInfo.processInfo.systemUptime >= deadline {
+            returningToMac = false
             fade.reveal()
             return
         }
@@ -530,6 +657,7 @@ final class WorkstationSwitchService: ObservableObject {
                 // backlight so the first frames of the fade are visible.
                 let lit = max(litSince ?? now, displayChange)
                 if now - input >= 1.0, now - lit >= 0.5 {
+                    self.returningToMac = false
                     self.fade.reveal()
                 } else {
                     retry(input, lit)
@@ -798,6 +926,10 @@ private final class WorkstationKeyRelay {
         if let runLoopSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes) }
         tap = nil
         runLoopSource = nil
+    }
+
+    func reenableIfNeeded() {
+        if let tap, !CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: true) }
     }
 
     private func handle(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent) -> Bool {

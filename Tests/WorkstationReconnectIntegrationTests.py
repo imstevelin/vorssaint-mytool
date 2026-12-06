@@ -11,8 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 def main():
     service = (ROOT / "Sources/Vorssaint/Services/Display/WorkstationSwitchService.swift").read_text()
     methods = []
-    for name in ("refreshWorkstationNetwork", "stopWatchingWorkstationNetwork"):
-        match = re.search(r"    private func " + name + r"\(\) \{.*?\n    \}", service, re.S)
+    for name in ("refreshWorkstationNetwork", "stopWatchingWorkstationNetwork", "setScreenLocked"):
+        match = re.search(r"    private func " + name + r"\([^\n]*\) \{.*?\n    \}", service, re.S)
         assert match, name
         methods.append(match.group().replace("private func", "func", 1))
     fixture = r'''
@@ -24,16 +24,22 @@ enum DisplayControlText {
 final class Fixture {
     var networkMonitor: NWPathMonitor? = NWPathMonitor(requiredInterfaceType: .wiredEthernet)
     var workspaceObservers: [NSObjectProtocol] = []
+    var lockObservers: [NSObjectProtocol] = []
     var networkRestart: DispatchWorkItem?
+    var wakeInputCheck: DispatchWorkItem?
     var wiredReady = false
     var sleeping = false
+    var screenLocked = false
+    var reclaimMacInput = false
+    var reclaimingDisplay = false
     var deskflow: Process?
     var restartDeskflow = false
     var status = ""
     var starts = 0
     var stopped = 0
     var didStart: (() -> Void)?
-    func stopDeskflow() { stopped += 1; restartDeskflow = false }
+    func stopDeskflow(reclaimDisplay: Bool) { stopped += 1; restartDeskflow = false }
+    func checkInputAfterWake() {}
     func syncWithPreferences() { starts += 1; didStart?() }
 PRODUCTION_METHODS
 }
@@ -47,19 +53,23 @@ subject.sleeping = true
 subject.refreshWorkstationNetwork()
 precondition(subject.networkRestart == nil)
 subject.sleeping = false
+subject.refreshWorkstationNetwork()
+precondition(subject.networkRestart != nil)
+subject.setScreenLocked(true)
+precondition(subject.reclaimMacInput && subject.networkRestart == nil && subject.starts == 0)
 subject.didStart = {
     precondition(subject.starts == 1 && subject.networkRestart == nil)
     // Disabling while a reconnect is queued must cancel that reconnect.
     subject.refreshWorkstationNetwork()
     subject.stopWatchingWorkstationNetwork()
-    precondition(subject.networkMonitor == nil && !subject.wiredReady)
+    precondition(subject.networkMonitor == nil && !subject.wiredReady && !subject.reclaimMacInput)
     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
         precondition(subject.starts == 1)
         print("WORKSTATION RECONNECT INTEGRATION TESTS OK")
         exit(0)
     }
 }
-subject.refreshWorkstationNetwork()
+subject.setScreenLocked(false)
 DispatchQueue.main.asyncAfter(deadline: .now() + 8) { exit(1) }
 dispatchMain()
 '''.replace("PRODUCTION_METHODS", "\n".join(methods))
