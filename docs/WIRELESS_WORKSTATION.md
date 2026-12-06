@@ -9,6 +9,8 @@ Magic Keyboard 與 Magic Trackpad 固定配對到 Mac。兩個 App 隨包提供 
 
 既有配對會在實用小工具重新啟動時自動更新快捷鍵。當 Windows 接管輸入時，Mac 會將 Caps Lock 轉送給 Windows 的中英切換功能。若 Mac 顯示 Caps Lock 轉送無法啟動，請在「隱私權與安全性 → 輸入監控」允許實用小工具並重新開啟。
 
+螢幕喚醒或 Mac 解鎖後，實用小工具會檢查 Deskflow 的鍵鼠擷取，必要時重啟引擎。若 Windows 接管輸入期間失去連線，Mac 會在共享螢幕的影像連線可用時嘗試取回畫面。此流程沿用 macOS 的睡眠設定，也無須重新配對。
+
 兩端只交換公開憑證指紋，私鑰留在自己的設定資料夾。剪貼簿同步已關閉。請透過實用小工具管理同一個伺服器。共用螢幕的輸入切到 Windows 時，Mac 仍需有可用桌面。若闔蓋造成 Deskflow 找不到作用中顯示器，打開上蓋並重啟伺服器。Mac 的日誌位於 `~/Library/Application Support/Vorssaint Workstation/deskflow-server.log`。
 
 建置會驗證並封裝 [Deskflow 1.27.0 發行資產與原始碼](https://github.com/deskflow/deskflow/releases/tag/v1.27.0)。內建引擎仍為獨立的背景程序，App 本體負責設定、憑證配對與畫面切換。
