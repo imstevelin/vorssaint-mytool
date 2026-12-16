@@ -48,6 +48,7 @@ jobs:
           python3 Tests/WorkstationPairingIntegrationTests.py
           python3 Tests/WorkstationReconnectIntegrationTests.py
           sh Tests/WorkstationRouteRecoveryTests.sh
+          swiftc -typecheck Tools/WorkstationRouteWatcher.swift
 
   build:
     name: Build & selftest

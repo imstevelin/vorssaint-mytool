@@ -5,6 +5,7 @@ export LC_ALL=C PATH=/usr/bin:/bin:/usr/sbin:/sbin
 
 label=com.imstevelin.workstation-route-recovery
 helper=/Library/PrivilegedHelperTools/$label
+watcher=$helper.watcher
 plist=/Library/LaunchDaemons/$label.plist
 
 valid_ipv4() {
@@ -68,9 +69,12 @@ install_service() {
         /usr/bin/install -d -m 755 -o root -g wheel /Library/PrivilegedHelperTools
     fi
     helper_tmp=$(/usr/bin/mktemp "$helper.XXXXXXXX")
+    watcher_tmp=$(/usr/bin/mktemp "$watcher.XXXXXXXX")
     plist_tmp=$(/usr/bin/mktemp "$plist.XXXXXXXX")
-    trap '/bin/rm -f "$helper_tmp" "$plist_tmp"' EXIT
+    trap '/bin/rm -f "$helper_tmp" "$watcher_tmp" "$plist_tmp"' EXIT
     /usr/bin/install -m 755 -o root -g wheel "$0" "$helper_tmp"
+    /usr/bin/install -m 755 -o root -g wheel "$watcher_source" "$watcher_tmp"
+    /usr/bin/codesign --verify --strict "$watcher_tmp"
     cat > "$plist_tmp" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -79,17 +83,15 @@ install_service() {
     <key>Label</key><string>$label</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/bin/sh</string>
-        <string>$helper</string>
-        <string>repair</string>
+        <string>$watcher</string>
         <string>$interface</string>
         <string>$hardware_address</string>
         <string>$local_ip</string>
         <string>$peer_ip</string>
         <string>$gateway</string>
     </array>
-    <key>RunAtLoad</key><true/>
-    <key>StartInterval</key><integer>5</integer>
+    <key>KeepAlive</key><true/>
+    <key>ProcessType</key><string>Background</string>
 </dict>
 </plist>
 EOF
@@ -98,6 +100,7 @@ EOF
     /bin/chmod 644 "$plist_tmp"
     /bin/launchctl bootout "system/$label" 2>/dev/null || true
     /bin/mv -f "$helper_tmp" "$helper"
+    /bin/mv -f "$watcher_tmp" "$watcher"
     /bin/mv -f "$plist_tmp" "$plist"
     /bin/launchctl enable "system/$label"
     /bin/launchctl bootstrap system "$plist"
@@ -113,16 +116,20 @@ main() {
         uninstall)
             [ "$#" -eq 1 ] || exit 2
             /bin/launchctl bootout "system/$label" 2>/dev/null || true
-            /bin/rm -f "$plist" "$helper"
+            /bin/rm -f "$plist" "$helper" "$watcher"
             return
             ;;
-        install|repair) ;;
+        install)
+            [ "$#" -eq 7 ] || {
+                printf '%s\n' 'Usage: workstation-route-recovery.sh install <en-interface> <adapter-mac> <mac-ip> <windows-ip> <gateway-ip> <compiled-watcher>' >&2
+                exit 2
+            }
+            watcher_source=$7
+            [ -f "$watcher_source" ] && [ -x "$watcher_source" ] || exit 2
+            ;;
+        repair) [ "$#" -eq 6 ] || exit 2 ;;
         *) exit 2 ;;
     esac
-    if [ "$#" -ne 6 ]; then
-        printf '%s\n' 'Usage: workstation-route-recovery.sh install <en-interface> <adapter-mac> <mac-ip> <windows-ip> <gateway-ip>' >&2
-        exit 2
-    fi
     interface=$2 hardware_address=$3 local_ip=$4 peer_ip=$5 gateway=$6
     if ! valid_configuration; then
         printf '%s\n' 'Use distinct IPv4 host addresses in the same /24 and the wired adapter hardware address.' >&2

@@ -17,6 +17,8 @@ Magic Keyboard 與 Magic Trackpad 固定配對到 Mac。兩個 App 隨包提供 
 
 ## 有線路由自動修復
 
-USB 乙太網路重接後，若 macOS 為同網段 Windows 留下經過閘道的暫存主機路由，可使用 `Tools/workstation-route-recovery.sh` 安裝背景服務。在有線連線正常時，以管理員身分執行 `sudo sh Tools/workstation-route-recovery.sh install <介面> <網卡MAC位址> <Mac IPv4> <Windows IPv4> <閘道 IPv4>`。它接受同一個 /24 內的三個不同 IPv4 位址，每五秒檢查一次。只有指定網卡與 Mac 位址已恢復，而且 Windows 的主機路由確實經過指定閘道時，才移除該筆異常路由。連線會由既有的 Deskflow 重連機制接手。
+USB 乙太網路重接後，若 macOS 為同網段 Windows 留下經過閘道的暫存主機路由，可安裝事件觸發的背景服務。先用 `xcrun swiftc -O Tools/WorkstationRouteWatcher.swift -o <監聽程式路徑>` 建置，再於有線連線正常時執行 `sudo sh Tools/workstation-route-recovery.sh install <介面> <網卡MAC位址> <Mac IPv4> <Windows IPv4> <閘道 IPv4> <監聽程式路徑>`。用同一條安裝指令可更新先前的輪詢版。
+
+背景服務在啟動時，以及 macOS 通知指定介面的鏈路或 IPv4 發生變動時才檢查路由。每次變動後短暫複查，以涵蓋 DHCP 與路由先後恢復的情況。服務只接受同一個 /24 內的三個不同 IPv4 位址。只有指定網卡與 Mac 位址已恢復，而且 Windows 的暫存主機路由確實經過指定閘道時，才清除該筆路由。連線會由既有的 Deskflow 重連機制接手。
 
 移除服務可執行 `sudo sh Tools/workstation-route-recovery.sh uninstall`。
