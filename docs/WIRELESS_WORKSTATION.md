@@ -14,3 +14,5 @@ Magic Keyboard 與 Magic Trackpad 固定配對到 Mac。兩個 App 隨包提供 
 兩端只交換公開憑證指紋，私鑰留在自己的設定資料夾。剪貼簿同步已關閉。請透過實用小工具管理同一個伺服器。共用螢幕的輸入切到 Windows 時，Mac 仍需有可用桌面。若闔蓋造成 Deskflow 找不到作用中顯示器，打開上蓋並重啟伺服器。Mac 的日誌位於 `~/Library/Application Support/Vorssaint Workstation/deskflow-server.log`。
 
 建置會驗證並封裝 [Deskflow 1.27.0 發行資產與原始碼](https://github.com/deskflow/deskflow/releases/tag/v1.27.0)。內建引擎仍為獨立的背景程序，App 本體負責設定、憑證配對與畫面切換。
+
+若工作台設定了固定的有線 IPv4 位址，Mac 會等該位址出現在有線介面後才啟動輸入引擎。Mac 睡眠或 USB 網卡重接後，即使網路路徑已先恢復，也會等原位址就緒後自動重新連線。

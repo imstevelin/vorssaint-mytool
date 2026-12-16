@@ -5,6 +5,7 @@ import ApplicationServices
 import Darwin
 import Carbon.HIToolbox
 import Network
+import SystemConfiguration
 
 enum WorkstationInputResult {
     case current(UInt16)
@@ -39,6 +40,8 @@ final class WorkstationSwitchService: ObservableObject {
     private var deskflowRecovery: DispatchWorkItem?
     private var consecutiveDeskflowExits = 0
     private var networkMonitor: NWPathMonitor?
+    private var addressMonitor: SCDynamicStore?
+    private var wiredInterfaces: Set<String>?
     private var workspaceObservers: [NSObjectProtocol] = []
     private var lockObservers: [NSObjectProtocol] = []
     private var networkRestart: DispatchWorkItem?
@@ -90,7 +93,7 @@ final class WorkstationSwitchService: ObservableObject {
 
     private static let pinnedClient = deskflowDirectory.appendingPathComponent("tls/trusted-clients")
 
-    var lanAddress: String {
+    private var boundIPv4Address: String? {
         let profile = Self.deskflowDirectory.appendingPathComponent("Deskflow.conf")
         if let configuration = try? String(contentsOf: profile, encoding: .utf8),
            let binding = configuration.range(of: #"(?m)^\[core\]\r?\n[^\[]*?^interface=([0-9.]+)\r?$"#,
@@ -98,10 +101,21 @@ final class WorkstationSwitchService: ObservableObject {
            let line = configuration[binding].split(whereSeparator: \.isNewline).last {
             return String(line.dropFirst("interface=".count))
         }
+        return nil
+    }
+
+    var lanAddress: String {
+        if let boundIPv4Address { return boundIPv4Address }
+        let addresses = Self.availableIPv4Addresses()
+        return addresses.first { $0.interface.hasPrefix("en") }?.address
+            ?? addresses.first?.address ?? ProcessInfo.processInfo.hostName
+    }
+
+    private static func availableIPv4Addresses() -> [(interface: String, address: String)] {
         var interfaces: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&interfaces) == 0, let first = interfaces else { return ProcessInfo.processInfo.hostName }
+        guard getifaddrs(&interfaces) == 0, let first = interfaces else { return [] }
         defer { freeifaddrs(first) }
-        var values: [String] = []
+        var values: [(interface: String, address: String)] = []
         var cursor: UnsafeMutablePointer<ifaddrs>? = first
         while let current = cursor {
             let entry = current.pointee
@@ -113,12 +127,10 @@ final class WorkstationSwitchService: ObservableObject {
             var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
             let hostLength = socklen_t(host.count)
             if getnameinfo(address, socklen_t(address.pointee.sa_len), &host, hostLength, nil, 0, NI_NUMERICHOST) == 0 {
-                let value = String(cString: host)
-                if String(cString: entry.ifa_name).hasPrefix("en") { return value }
-                values.append(value)
+                values.append((String(cString: entry.ifa_name), String(cString: host)))
             }
         }
-        return values.first ?? ProcessInfo.processInfo.hostName
+        return values
     }
 
     func loadPairing() { updatePairing(nil) }
@@ -265,14 +277,15 @@ final class WorkstationSwitchService: ObservableObject {
         let monitor = NWPathMonitor(requiredInterfaceType: .wiredEthernet)
         networkMonitor = monitor
         monitor.pathUpdateHandler = { [weak self, weak monitor] path in
-            let ready = path.status == .satisfied
+            let interfaces = path.status == .satisfied
+                ? Set(path.availableInterfaces.filter { $0.type == .wiredEthernet }.map(\.name)) : nil
             DispatchQueue.main.async {
                 guard let self, let monitor, self.networkMonitor === monitor else { return }
-                guard self.wiredReady != ready else { return }
-                self.wiredReady = ready
-                self.refreshWorkstationNetwork()
+                self.wiredInterfaces = interfaces
+                self.updateWiredAvailability()
             }
         }
+        watchWorkstationAddresses()
         monitor.start(queue: DispatchQueue(label: "com.imstevelin.workstation-network"))
         let center = NSWorkspace.shared.notificationCenter
         workspaceObservers = [
@@ -307,9 +320,41 @@ final class WorkstationSwitchService: ObservableObject {
         if screenLocked { setScreenLocked(true) }
     }
 
+    private func watchWorkstationAddresses() {
+        // An Ethernet path can be satisfied before DHCP publishes the address.
+        // Renewals on an existing link may leave NWPathMonitor unchanged.
+        var context = SCDynamicStoreContext()
+        context.info = Unmanaged.passUnretained(self).toOpaque()
+        guard let store = SCDynamicStoreCreate(nil, "com.imstevelin.workstation-addresses" as CFString,
+                                               { _, _, info in
+            guard let info else { return }
+            Unmanaged<WorkstationSwitchService>.fromOpaque(info).takeUnretainedValue().updateWiredAvailability()
+        }, &context) else { return }
+        let patterns = ["State:/Network/Interface/[^/]+/(IPv4|Link)$", "State:/Network/Service/[^/]+/IPv4$"]
+        guard SCDynamicStoreSetNotificationKeys(store, nil, patterns as CFArray),
+              SCDynamicStoreSetDispatchQueue(store, .main) else { return }
+        addressMonitor = store
+    }
+
+    private func updateWiredAvailability() {
+        guard networkMonitor != nil else { return }
+        let ready = wiredInterfaces.map { interfaces in
+            guard let boundIPv4Address else { return true }
+            return Self.availableIPv4Addresses().contains {
+                interfaces.contains($0.interface) && $0.address == boundIPv4Address
+            }
+        } ?? false
+        guard wiredReady != ready else { return }
+        wiredReady = ready
+        refreshWorkstationNetwork()
+    }
+
     private func stopWatchingWorkstationNetwork() {
         networkMonitor?.cancel()
         networkMonitor = nil
+        if let addressMonitor { SCDynamicStoreSetDispatchQueue(addressMonitor, nil) }
+        addressMonitor = nil
+        wiredInterfaces = nil
         networkRestart?.cancel()
         networkRestart = nil
         let center = NSWorkspace.shared.notificationCenter
@@ -410,6 +455,7 @@ final class WorkstationSwitchService: ObservableObject {
     }
 
     private func startDeskflow() {
+        updateWiredAvailability()
         guard wiredReady, !sleeping, !screenLocked, networkRestart == nil else { return }
         guard deskflow == nil, deskflowRecovery == nil else { return }
         guard AXIsProcessTrusted() else {
@@ -513,6 +559,8 @@ final class WorkstationSwitchService: ObservableObject {
 
     private func handleDeskflowLine(_ line: String) {
         if line.contains("FATAL: failed to start server:") {
+            updateWiredAvailability()
+            guard wiredReady else { return }
             clientConnected = false
             resetDeskflowEffects(reclaimDisplay: true)
             // Deskflow can remain alive after its listener fails on resume.
