@@ -47,6 +47,7 @@ jobs:
         run: |
           python3 Tests/WorkstationPairingIntegrationTests.py
           python3 Tests/WorkstationReconnectIntegrationTests.py
+          sh Tests/WorkstationRouteRecoveryTests.sh
 
   build:
     name: Build & selftest

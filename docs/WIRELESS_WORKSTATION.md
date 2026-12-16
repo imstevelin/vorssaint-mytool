@@ -14,3 +14,9 @@ Magic Keyboard 與 Magic Trackpad 固定配對到 Mac。兩個 App 隨包提供 
 兩端只交換公開憑證指紋，私鑰留在自己的設定資料夾。剪貼簿同步已關閉。請透過實用小工具管理同一個伺服器。共用螢幕的輸入切到 Windows 時，Mac 仍需有可用桌面。若闔蓋造成 Deskflow 找不到作用中顯示器，打開上蓋並重啟伺服器。Mac 的日誌位於 `~/Library/Application Support/Vorssaint Workstation/deskflow-server.log`。
 
 建置會驗證並封裝 [Deskflow 1.27.0 發行資產與原始碼](https://github.com/deskflow/deskflow/releases/tag/v1.27.0)。內建引擎仍為獨立的背景程序，App 本體負責設定、憑證配對與畫面切換。
+
+## 有線路由自動修復
+
+USB 乙太網路重接後，若 macOS 為同網段 Windows 留下經過閘道的暫存主機路由，可使用 `Tools/workstation-route-recovery.sh` 安裝背景服務。在有線連線正常時，以管理員身分執行 `sudo sh Tools/workstation-route-recovery.sh install <介面> <網卡MAC位址> <Mac IPv4> <Windows IPv4> <閘道 IPv4>`。它接受同一個 /24 內的三個不同 IPv4 位址，每五秒檢查一次。只有指定網卡與 Mac 位址已恢復，而且 Windows 的主機路由確實經過指定閘道時，才移除該筆異常路由。連線會由既有的 Deskflow 重連機制接手。
+
+移除服務可執行 `sudo sh Tools/workstation-route-recovery.sh uninstall`。
