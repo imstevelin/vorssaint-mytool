@@ -11,18 +11,24 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 def main():
     service = (ROOT / "Sources/Vorssaint/Services/Display/WorkstationSwitchService.swift").read_text()
     methods = []
-    for name in ("refreshWorkstationNetwork", "stopWatchingWorkstationNetwork", "setScreenLocked"):
+    for name in ("refreshWorkstationNetwork", "stopWatchingWorkstationNetwork", "setScreenLocked", "updateWiredAvailability"):
         match = re.search(r"    private func " + name + r"\([^\n]*\) \{.*?\n    \}", service, re.S)
         assert match, name
         methods.append(match.group().replace("private func", "func", 1))
     fixture = r'''
 import AppKit
 import Network
+import SystemConfiguration
 enum DisplayControlText {
     static func text(_ chinese: String, _ english: String) -> String { english }
 }
 final class Fixture {
     var networkMonitor: NWPathMonitor? = NWPathMonitor(requiredInterfaceType: .wiredEthernet)
+    var addressMonitor: SCDynamicStore?
+    var wiredInterfaces: Set<String>?
+    var boundIPv4Address: String? = "192.0.2.10"
+    static var addresses: [(interface: String, address: String)] = []
+    static func availableIPv4Addresses() -> [(interface: String, address: String)] { addresses }
     var workspaceObservers: [NSObjectProtocol] = []
     var lockObservers: [NSObjectProtocol] = []
     var networkRestart: DispatchWorkItem?
@@ -46,8 +52,18 @@ PRODUCTION_METHODS
 let subject = Fixture()
 subject.refreshWorkstationNetwork()
 precondition(subject.stopped == 1 && subject.networkRestart == nil)
-subject.wiredReady = true
-subject.refreshWorkstationNetwork()
+subject.wiredInterfaces = ["en5"]
+Fixture.addresses = [("en0", "192.0.2.10"), ("en5", "192.0.2.11")]
+subject.updateWiredAvailability()
+precondition(!subject.wiredReady && subject.networkRestart == nil)
+Fixture.addresses = [("en5", "192.0.2.10")]
+subject.updateWiredAvailability()
+precondition(subject.wiredReady && subject.networkRestart != nil)
+Fixture.addresses = []
+subject.updateWiredAvailability()
+precondition(!subject.wiredReady && subject.networkRestart == nil)
+Fixture.addresses = [("en5", "192.0.2.10")]
+subject.updateWiredAvailability()
 precondition(subject.networkRestart != nil)
 subject.sleeping = true
 subject.refreshWorkstationNetwork()
