@@ -49,16 +49,16 @@ def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     write("SystemOutputControlRuntime.swift", "import AppKit\nimport Combine\nimport SwiftUI\n"
           + "extension SystemOutputControlTests {\n"
-          + declaration("Sources/Vorssaint/Services/Audio/SystemOutputControl.swift", "final class SystemOutputControl:")
+          + declaration("Sources/Vorssaint/ForkFeatures/VolumeFeedback/SystemOutputControl.swift", "final class SystemOutputControl:")
           + "struct MenuControl {\nlet output = SystemOutputControl.shared\nvar inNotch = false\n"
           + declaration("Sources/Vorssaint/UI/MenuPanel/MixerSection.swift", "    private func setSystemOutputVolume(").replace("private func", "func", 1)
           + declaration("Sources/Vorssaint/UI/MenuPanel/MixerSection.swift", "    private var systemOutputVolumeBinding:").replace("private var", "var", 1)
           + "}\n}\n")
     write("VolumeFeedbackSoundRuntime.swift", "import Foundation\nextension VolumeFeedbackSoundTests {\n"
-          + declaration("Sources/Vorssaint/Services/Audio/VolumeFeedbackSound.swift", "final class VolumeFeedbackSound")
+          + declaration("Sources/Vorssaint/ForkFeatures/VolumeFeedback/VolumeFeedbackSound.swift", "final class VolumeFeedbackSound")
           + "}\n")
     write("VolumeFeedbackAudioPlayerRuntime.swift", "import Foundation\nextension VolumeFeedbackAudioPlayerTests {\n"
-          + declaration("Sources/Vorssaint/Services/Audio/VolumeFeedbackSound.swift", "final class VolumeFeedbackAudioPlayer")
+          + declaration("Sources/Vorssaint/ForkFeatures/VolumeFeedback/VolumeFeedbackSound.swift", "final class VolumeFeedbackAudioPlayer")
           + "}\n")
     shortcut_row = "Sources/Vorssaint/UI/ShortcutRecorderButton.swift"
     # Keep the registrars, takeover ownership and recording lifecycle intact.
@@ -454,7 +454,7 @@ def main():
               "    private func reapplyManagedDisplayDisables(", "    private func observeScreenUnlock(",
               "    private func screensChanged("])
           + "}\n}\n")
-    hardware = "Sources/Vorssaint/Services/Display/DisplayHardwareSupport.swift"
+    hardware = "Sources/Vorssaint/ForkFeatures/DisplayControl/DisplayHardwareSupport.swift"
     write("DisplayAudioBurst.swift", "import CoreGraphics\nimport Foundation\nextension DisplayAudioBurstTests {\n"
           + "".join(declaration(hardware, prefix) for prefix in ["enum DisplayHardwareControl:", "struct DisplayHardwareValue:", "struct DisplayHardwareState:"])
           + declaration(brightness, "    private struct HardwareRoute").replace("private ", "", 1)
@@ -462,8 +462,8 @@ def main():
           + "".join(declaration(brightness, prefix).replace("private func", "func", 1) for prefix in [
               "    func stepHardwareAudio(", "    func setHardwareControl(", "    private func showHardwareAudioOSD("])
           + "}\n}\n")
-    hidpi = "Sources/Vorssaint/Services/Display/VirtualHiDPIService.swift"
-    memory_service = "Sources/Vorssaint/Services/WindowLayout/DisplayWindowMemoryService.swift"
+    hidpi = "Sources/Vorssaint/ForkFeatures/DisplayControl/VirtualHiDPIService.swift"
+    memory_service = "Sources/Vorssaint/ForkFeatures/WindowMemory/DisplayWindowMemoryService.swift"
     write("ResourceRemovalBarrier.swift", "import Foundation\nextension ResourceRemovalBarrierTests {\nfinal class Host: Fixture {\n"
           + declaration(memory_service, "    func prepareForRemoval()")
           + "}\n}\n")

@@ -2094,6 +2094,10 @@ enum Defaults {
         migrateSwitcherPreviewExcludedApps(in: defaults)
         migrateNotchWatchAvailability(in: defaults)
         defaults.register(defaults: registeredDefaults)
+        if defaults.object(forKey: AppFeature.workstation.availabilityKey) == nil,
+           defaults.bool(forKey: DefaultsKey.workstationEnabled) {
+            defaults.set(true, forKey: AppFeature.workstation.availabilityKey)
+        }
         defaults.register(defaults: AppFeature.availabilityDefaults)
         activateBetaChannelIfRunningBeta(in: defaults)
         installCompanionForBetaCommandBar(in: defaults)

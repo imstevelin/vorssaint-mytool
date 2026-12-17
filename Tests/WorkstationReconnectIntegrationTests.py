@@ -9,7 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 def main():
-    service = (ROOT / "Sources/Vorssaint/Services/Display/WorkstationSwitchService.swift").read_text()
+    service = (ROOT / "Sources/Vorssaint/ForkFeatures/Workstation/WorkstationSwitchService.swift").read_text()
     methods = []
     for name in ("refreshWorkstationNetwork", "stopWatchingWorkstationNetwork", "setScreenLocked"):
         match = re.search(r"    private func " + name + r"\([^\n]*\) \{.*?\n    \}", service, re.S)

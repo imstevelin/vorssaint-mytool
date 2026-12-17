@@ -355,6 +355,7 @@ enum SettingsDirectory {
                                         (.brightness, [brightness.pageTitle, brightness.enable]),
                                         (.extraBrightness, [s.extraBrightnessName]),
                                         (.bluetoothSleep, [bluetooth.pageTitle]),
+                                        (.workstation, [workstation.title]),
                                        ], terms: [
                                         .init([s.dimScreenOnLidCloseTitle], feature: .keepAwake,
                                               when: state.on(DefaultsKey.clamshellPreferred)),
@@ -367,7 +368,7 @@ enum SettingsDirectory {
                                         .init([brightness.volumeKeysToggle], feature: .brightness,
                                               when: state.on(DefaultsKey.brightnessControlEnabled) && state.on(DefaultsKey.displayVolumeEnabled)),
                                         .init([workstation.title, workstation.deskflowServer, workstation.macInput, workstation.windowsInput],
-                                              feature: .brightness, when: state.on(DefaultsKey.brightnessControlEnabled)),
+                                              feature: .workstation, when: state.on(DefaultsKey.brightnessControlEnabled)),
                                         .init([brightness.speakersStep, brightness.speakersMinimum, brightness.speakersMaximum],
                                               feature: .brightness, when: state.on(DefaultsKey.brightnessControlEnabled)
                                                 && state.on(DefaultsKey.displayVolumeEnabled) && state.on(DefaultsKey.displayVolumeKeysEnabled)),

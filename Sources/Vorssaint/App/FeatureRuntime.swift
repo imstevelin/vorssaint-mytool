@@ -321,10 +321,9 @@ final class FeatureRuntime: ObservableObject {
         },
         .brightness: {
             BrightnessService.shared.syncWithPreferences()
-            if UserDefaults.standard.bool(forKey: DefaultsKey.workstationEnabled) {
-                WorkstationSwitchService.shared.syncWithPreferences()
-            }
+            if AppFeature.workstation.isAvailable { WorkstationSwitchService.syncIfEnabled() }
         },
+        .workstation: { WorkstationSwitchService.syncIfEnabled() },
         .extraBrightness: { ExtraBrightnessService.shared.syncWithPreferences() },
         .bluetoothSleep: { BluetoothSleepService.shared.syncWithPreferences() },
         .quickLauncher: { QuickLauncherService.shared.syncWithPreferences() },

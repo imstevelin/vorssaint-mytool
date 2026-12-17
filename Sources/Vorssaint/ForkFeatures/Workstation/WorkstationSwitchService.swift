@@ -235,9 +235,15 @@ final class WorkstationSwitchService: ObservableObject {
         }
     }
 
+    static func syncIfEnabled() {
+        guard UserDefaults.standard.bool(forKey: DefaultsKey.workstationEnabled) else { return }
+        if AppFeature.workstation.isAvailable { shared.syncWithPreferences() }
+        else { shared.stop() }
+    }
+
     func syncWithPreferences() {
         let defaults = UserDefaults.standard
-        let enabled = AppFeature.brightness.isAvailable && defaults.bool(forKey: DefaultsKey.workstationEnabled)
+        let enabled = AppFeature.workstation.isAvailable && AppFeature.brightness.isAvailable && defaults.bool(forKey: DefaultsKey.workstationEnabled)
             && defaults.bool(forKey: DefaultsKey.brightnessControlEnabled)
         let usesDeskflow = enabled && defaults.bool(forKey: DefaultsKey.workstationDeskflowEnabled)
         hotkey.onPress = { [weak self] in self?.switchToWindows() }

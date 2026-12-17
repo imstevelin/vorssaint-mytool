@@ -24,7 +24,7 @@ enum SettingsSearchCoverageTests {
          "    static func screenCaptureFeatureKeywords(", nil),
         // Every feature's name is a search result of its own.
         ("Sources/Vorssaint/UI/Settings/FeatureHubSettings.swift", "    func hubTitle(", nil),
-        ("Sources/Vorssaint/Core/NotchMascotStrings.swift", "    var searchKeywords:", "NotchMascotStrings"),
+        ("Sources/Vorssaint/ForkFeatures/IslandCompanion/NotchMascotStrings.swift", "    var searchKeywords:", "NotchMascotStrings"),
     ]
 
     /// Labels that name no setting, so a search for them has nowhere to go.
