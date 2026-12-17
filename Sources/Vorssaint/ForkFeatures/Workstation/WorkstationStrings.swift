@@ -14,6 +14,9 @@ struct WorkstationSwitchStrings {
 extension FeatureStrings {
     static func workstationSwitch(_ language: AppLanguage) -> WorkstationSwitchStrings {
         switch language {
+        case .nl:
+            return .init(title: "Windows-werkplek wisselen", description: "Wissel de gedeelde scherminvoer en deel het toetsenbord en de muis via Deskflow.",
+                         deskflowServer: "Deskflow-server op lokaal netwerk starten", macInput: "Mac-ingang", windowsInput: "Windows-ingang")
         case .zhTW, .zhHK:
             return .init(title: "Windows 工作台切換", description: "切換共用螢幕輸入，並用 Deskflow 共用鍵盤與滑鼠。", deskflowServer: "啟動 Deskflow 區網伺服器",
                          macInput: "Mac 接孔", windowsInput: "Windows 接孔")

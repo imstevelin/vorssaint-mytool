@@ -223,7 +223,7 @@ enum RecorderFeatureTests {
         let recorderSessionSource = (try? String(
             contentsOfFile: "Sources/Vorssaint/Services/Recorder/ScreenRecorderService.swift",
             encoding: .utf8)) ?? ""
-        suite.expect(recorderSessionSource.contains("RecorderSystemAudioTap.make(hearing: Self.windowOwner(of: region))")
+        suite.expect(recorderSessionSource.contains("RecorderSystemAudioTap.make(hearing: region.flatMap(Self.windowOwner))")
                 && recorderSessionSource.contains("WindowServerSupport.ownerProcessID(ofWindowID:)"),
                "a window recording hears the app that owns the window, found by its window number")
         suite.expect(systemAudioTapSource.contains("awaitingApp = true")
@@ -918,12 +918,12 @@ enum RecorderFeatureTests {
             .components(separatedBy: .whitespacesAndNewlines)
             .filter { !$0.isEmpty }.joined(separator: " ")
         suite.expect(recorderSessionShape.contains(
-            "await MainActor.run { pointer.start() typing.start() }"
+            "await MainActor.run { pointer?.start() typing?.start() }"
         ), "the recorder installs its event monitors on the main thread")
         let pointerStopShape = ((try? String(
             contentsOfFile: "Sources/Vorssaint/Services/Recorder/RecorderPointerSampler.swift", encoding: .utf8)) ?? "")
             .components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
-        suite.expect(recorderSessionShape.contains("await MainActor.run { typing.stop() }")
+        suite.expect(recorderSessionShape.contains("await MainActor.run { typing?.stop() }")
             && pointerStopShape.contains("let stopped = await MainActor.run {")
             && pointerStopShape.contains("if let monitor = self.clickMonitor { NSEvent.removeMonitor(monitor) }"),
             "the async pointer handoff and typing sampler remove AppKit monitors on main")
@@ -1435,7 +1435,7 @@ enum RecorderFeatureTests {
         // number and is how the app already words several other counts. The
         // ones left out need no agreement: Turkish keeps the noun singular
         // after a number, and Chinese, Japanese and Korean do not inflect.
-        let agreeingLanguages: [AppLanguage] = [.enUS, .ptBR, .ru, .uk, .es, .de, .fr, .it]
+        let agreeingLanguages: [AppLanguage] = [.enUS, .nl, .ptBR, .ru, .uk, .es, .de, .fr, .it]
         for language in agreeingLanguages {
             let selection = FeatureStrings.commandBar(language).selectionCountFormat
             suite.expect(!selection.hasPrefix("%d"),
