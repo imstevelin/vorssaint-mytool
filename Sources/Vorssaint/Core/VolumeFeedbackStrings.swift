@@ -4,6 +4,9 @@ struct VolumeFeedbackStrings {
     let caption: String
     static func localized(_ language: AppLanguage) -> Self {
         switch language {
+        case .nl: return .init(title: "Geluid bij volumewijzigingen", caption: "Speelt het systeemgeluid via de huidige uitvoer af als je het volume in dit hulpmiddel wijzigt.")
+        case .cs: return .init(title: "Přehrát zvuk při změně hlasitosti", caption: "Při změně hlasitosti v tomto nástroji přehraje systémový zvuk přes aktuální výstup.")
+        case .ca: return .init(title: "Reprodueix un so en canviar el volum", caption: "En canviar el volum amb aquesta eina, reprodueix el so del sistema per la sortida actual.")
         case .enUS: return .init(title: "Play feedback when changing volume", caption: "Play the system volume sound through the current output after adjustments in this tool.")
         case .zhTW: return .init(title: "調整音量時播放回饋音", caption: "使用本工具調整整體音量後，從目前的音訊輸出播放系統音量提示音。")
         case .zhHK: return .init(title: "調整音量時播放回饋音", caption: "使用本工具調整整體音量後，從目前的音訊輸出播放系統音量提示音。")
