@@ -17,6 +17,11 @@ final class PreciseVolumeRollerService: ObservableObject {
     private var keyOwnership = PreciseVolumeKeyOwnership()
     private var notchKeyGate = NotchVolumeKeyGate()
     private var hardwareKeyGate = NotchVolumeKeyGate()
+    private var nativeOutputKeysHeld: [Int32: NativeVolumeKeyPress] = [:]
+    private var drainingNativeKeys = false
+    private var nativeDrainWork: DispatchWorkItem?
+    /// Includes presses waiting for their main-queue dispatch or native replay.
+    private var pendingNotchKeys = 0
     /// Monitor volume presses this tap claimed and has not yet seen released,
     /// so their key-ups are consumed too. Main thread only: the tap runs there.
     private var monitorVolumeKeysHeld: [BrightnessSupport.VolumeKeyAction: BrightnessSupport.SpeakerTarget] = [:]
@@ -26,10 +31,20 @@ final class PreciseVolumeRollerService: ObservableObject {
 
     func syncWithPreferences() {
         VolumeFeedbackSound.shared.prepare(active: SessionActivity.shared.isActive)
-        let wanted = BrightnessService.shared.wantsMonitorVolumeKeys || BrightnessService.shared.hardwareAudioDisplayID != nil || (AppFeature.mixer.isAvailable
+        let wantsDisplayKeys = AppFeature.brightness.isAvailable
+            && (BrightnessService.shared.wantsMonitorVolumeKeys || BrightnessService.shared.hardwareAudioDisplayID != nil)
+        let wanted = wantsDisplayKeys || (AppFeature.mixer.isAvailable
             && (UserDefaults.standard.bool(forKey: DefaultsKey.preciseVolumeRollerEnabled)
                 || (NotchSupport.routes(.volume) && NotchService.shared.acceptsUserInteraction)))
-        if SessionActivitySupport.tapShouldRun(featureWanted: wanted,
+        let wasDraining = drainingNativeKeys
+        drainingNativeKeys = !wanted && nativeOutputKeysHeld.values.contains { $0 != .unchanged }
+        if drainingNativeKeys && !wasDraining {
+            renewNativeKeyDrain()
+        } else if !drainingNativeKeys {
+            nativeDrainWork?.cancel()
+            nativeDrainWork = nil
+        }
+        if SessionActivitySupport.tapShouldRun(featureWanted: wanted || drainingNativeKeys,
                                                accessibilityGranted: AXIsProcessTrusted(),
                                                sessionIsActive: SessionActivity.shared.isActive) {
             start()
@@ -42,6 +57,25 @@ final class PreciseVolumeRollerService: ObservableObject {
         stop()
     }
 
+    /// A keyboard can disappear without releasing its volume key. While the
+    /// features are off, only repeats from a held key renew this deadline.
+    private func renewNativeKeyDrain() {
+        nativeDrainWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.drainingNativeKeys else { return }
+            self.nativeOutputKeysHeld.removeAll()
+            self.syncWithPreferences()
+        }
+        nativeDrainWork = work
+        scheduleNativeDrainExpiry(work)
+    }
+
+    private func scheduleNativeDrainExpiry(_ work: DispatchWorkItem) {
+        let repeatDelay = max(NSEvent.keyRepeatDelay, NSEvent.keyRepeatInterval)
+        let quietInterval = min(10, max(2, repeatDelay + 1))
+        DispatchQueue.main.asyncAfter(deadline: .now() + quietInterval, execute: work)
+    }
+
     func stop() {
         removeTap()
         tapFailed = false
@@ -49,16 +83,17 @@ final class PreciseVolumeRollerService: ObservableObject {
 
     private func removeTap() {
         if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
-        if let source {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
-        }
-        if let tap { CFMachPortInvalidate(tap) }
+        MainHandledTap.retire(tap, source: source)
         tap = nil
         source = nil
         gate.reset()
         notchKeyGate = NotchVolumeKeyGate()
         hardwareKeyGate = NotchVolumeKeyGate()
         keyOwnership = PreciseVolumeKeyOwnership()
+        nativeOutputKeysHeld.removeAll()
+        drainingNativeKeys = false
+        nativeDrainWork?.cancel()
+        nativeDrainWork = nil
         monitorVolumeKeysHeld = [:]
     }
 
@@ -74,14 +109,14 @@ final class PreciseVolumeRollerService: ObservableObject {
         guard tap == nil else { return }
 
         let systemDefined = CGEventType(rawValue: CleaningSystemKeyEvent.systemDefinedEventTypeRawValue)!
-        let callback: CGEventTapCallBack = { _, type, event, userInfo in
+        let callback: MainHandledTap.Callback = { _, type, event, userInfo in
             guard let userInfo else { return Unmanaged.passUnretained(event) }
             let service = Unmanaged<PreciseVolumeRollerService>
                 .fromOpaque(userInfo)
                 .takeUnretainedValue()
             return service.handle(type: type, event: event)
         }
-        guard let created = CGEvent.tapCreate(
+        guard let created = MainHandledTap.create(
             tap: .cgSessionEventTap,
             place: .headInsertEventTap,
             options: .defaultTap,
@@ -96,7 +131,7 @@ final class PreciseVolumeRollerService: ObservableObject {
         tap = created
         source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, created, 0)
         if let source {
-            CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+            MainHandledTap.serve(source)
         }
         CGEvent.tapEnable(tap: created, enable: true)
         tapFailed = false
@@ -104,7 +139,11 @@ final class PreciseVolumeRollerService: ObservableObject {
 
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            if SessionActivity.shared.isActive, AXIsProcessTrusted(), let tap {
+            if drainingNativeKeys {
+                // A release may have passed while the tap was disabled.
+                nativeOutputKeysHeld.removeAll()
+                DispatchQueue.main.async { [weak self] in self?.syncWithPreferences() }
+            } else if SessionActivity.shared.isActive, AXIsProcessTrusted(), let tap {
                 CGEvent.tapEnable(tap: tap, enable: true)
             } else {
                 DispatchQueue.main.async { [weak self] in self?.syncWithPreferences() }
@@ -117,28 +156,95 @@ final class PreciseVolumeRollerService: ObservableObject {
         if PreciseVolumeKeyEvents.isPosted(event) {
             return Unmanaged.passUnretained(event)
         }
-        if routeHardwareVolume(nsEvent, event: event) { return nil }
-        if routeMonitorVolume(nsEvent, flags: event.flags) { return nil }
-        guard AppFeature.mixer.isAvailable else { return Unmanaged.passUnretained(event) }
-        if routeNotchVolume(nsEvent, event: event) { return nil }
+        let consumed = routeVolumeKey(nsEvent, event: event)
+        if drainingNativeKeys, nativeOutputKeysHeld.values.allSatisfy({ $0 == .unchanged }) {
+            drainingNativeKeys = false
+            DispatchQueue.main.async { [weak self] in self?.syncWithPreferences() }
+        }
+        return consumed ? nil : Unmanaged.passUnretained(event)
+    }
+
+    private func routeVolumeKey(_ nsEvent: NSEvent, event: CGEvent) -> Bool {
+        if routeHardwareVolume(nsEvent, event: event) { return true }
+        if routeMonitorVolume(nsEvent, flags: event.flags) {
+            nativeOutputKeysHeld[Int32((nsEvent.data1 >> 16) & 0xffff)] = nil
+            return true
+        }
+        if let consumed = routeNativeOutputKey(nsEvent, event: event) { return consumed }
+        guard AppFeature.mixer.isAvailable else { return false }
+        if routeNotchVolume(nsEvent, event: event) { return true }
         guard UserDefaults.standard.bool(forKey: DefaultsKey.preciseVolumeRollerEnabled),
               let volumePress = Self.volumePress(fromData1: nsEvent.data1) else {
-            return Unmanaged.passUnretained(event)
+            return false
         }
 
         if keyOwnership.leavesToSystem(
             keyCode: volumePress.keyCode, isDown: volumePress.isDown, isRepeat: volumePress.isRepeat,
             option: event.flags.contains(.maskAlternate),
             commandOrControl: !event.flags.isDisjoint(with: [.maskCommand, .maskControl])) {
-            return Unmanaged.passUnretained(event)
+            return false
         }
 
-        guard volumePress.isDown else { return nil }
+        guard volumePress.isDown else { return true }
         guard gate.accepts(volumePress.direction, at: ProcessInfo.processInfo.systemUptime) else {
-            return nil
+            return true
         }
         Self.postFineStep(volumePress.keyCode)
-        return nil
+        return true
+    }
+
+    /// Keep the original HID press together. Only a fresh down can choose this
+    /// route; repeats and releases from the island or roller return to their owner.
+    private func routeNativeOutputKey(_ nsEvent: NSEvent, event: CGEvent,
+                                      at time: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool? {
+        let code = Int32((nsEvent.data1 >> 16) & 0xffff)
+        guard let key = PreciseVolumeMediaKey(rawValue: code), key != .play else { return nil }
+        let state = (nsEvent.data1 >> 8) & 0xff
+        guard state == 0x0a || state == 0x0b else { return nil }
+        let startsPress = state == 0x0a && nsEvent.data1 & 1 == 0
+        if startsPress {
+            nativeOutputKeysHeld[code] = nil
+            guard AppFeature.mixer.isAvailable, pendingNotchKeys == 0 else { return nil }
+            let precise = key.rollerDirection != nil
+                && UserDefaults.standard.bool(forKey: DefaultsKey.preciseVolumeRollerEnabled)
+            guard precise || (NotchSupport.routes(.volume) && NotchService.shared.showsSystemFeedback),
+                  AppVolumeMixer.shared.prefersNativeOutputKey(key) else { return nil }
+            let addsFine = precise && event.flags.isDisjoint(with: [.maskAlternate, .maskCommand, .maskControl])
+            nativeOutputKeysHeld[code] = addsFine ? .fine : .unchanged
+        }
+        guard let press = nativeOutputKeysHeld[code] else { return nil }
+        if state == 0x0b { nativeOutputKeysHeld[code] = nil }
+        if drainingNativeKeys && state == 0x0a && !startsPress && press != .unchanged {
+            renewNativeKeyDrain()
+        }
+        switch press {
+        case .unchanged: break
+        case .suppressed:
+            guard state == 0x0a, !drainingNativeKeys, let direction = key.rollerDirection,
+                  gate.accepts(direction, at: time) else { return true }
+            // The original down was filtered. Give each accepted repeat a
+            // complete fine step; its real release still belongs to this tap.
+            event.flags.formUnion([.maskAlternate, .maskShift])
+            guard Self.postFineStep(code, preserving: event.flags) else { return true }
+        case .fine:
+            if state == 0x0a, let direction = key.rollerDirection,
+               !gate.accepts(direction, at: time) {
+                if startsPress { nativeOutputKeysHeld[code] = .suppressed }
+                return true
+            }
+            event.flags.formUnion([.maskAlternate, .maskShift])
+        }
+        if state == 0x0a, key != .mute || startsPress { noteNativeVolumeKey(key, flags: event.flags) }
+        return press == .suppressed
+    }
+
+    private func noteNativeVolumeKey(_ key: PreciseVolumeMediaKey, flags: CGEventFlags) {
+        guard AppFeature.mixer.isAvailable, flags.isDisjoint(with: [.maskCommand, .maskControl]),
+              !flags.contains(.maskAlternate) || flags.contains(.maskShift) else { return }
+        if NotchSupport.routes(.volume), NotchService.shared.showsSystemFeedback {
+            NotchService.shared.noteNativeVolumeKey(key)
+        }
+        AppVolumeMixer.shared.refreshNativeKeyLevelIfUnobserved(key)
     }
 
     private func routeHardwareVolume(_ nsEvent: NSEvent, event: CGEvent) -> Bool {
@@ -192,14 +298,17 @@ final class PreciseVolumeRollerService: ObservableObject {
             return monitorVolumeKeysHeld.removeValue(forKey: press.action) != nil
         }
         let held = monitorVolumeKeysHeld[press.action]
-        if !press.isRepeat { monitorVolumeKeysHeld[press.action] = nil }
+        if !press.isRepeat {
+            monitorVolumeKeysHeld[press.action] = nil
+            // A new gesture supersedes a pending monitor click, even when macOS owns it.
+        }
         if press.isRepeat && held == nil { return false }
         guard let fine = BrightnessSupport.volumeKeyFineness(
             option: flags.contains(.maskAlternate), shift: flags.contains(.maskShift),
             commandOrControl: !flags.isDisjoint(with: [.maskCommand, .maskControl])),
               BrightnessService.shared.wantsMonitorVolumeKeys,
               let output = AppVolumeMixer.shared.monitorOutput,
-              press.action != .toggleMute || output.muted != nil else {
+              press.action != .toggleMute || output.canToggleMute else {
             if !press.isRepeat {
                 DispatchQueue.main.async { BrightnessService.shared.rescanForUnclaimedVolumeKey() }
             }
@@ -294,18 +403,25 @@ final class PreciseVolumeRollerService: ObservableObject {
             option: event.flags.contains(.maskAlternate), shift: event.flags.contains(.maskShift))
         let fine = precise || (event.flags.contains(.maskAlternate) && event.flags.contains(.maskShift))
         let fallback = event.copy()
+        let lifetime = mixer.currentOutputControlLifetime
         // CoreAudio can wait for a reconnecting device. Never hold the event
         // tap's reply while reading or writing the audio driver.
-        DispatchQueue.main.async {
-            guard outputUID == mixer.currentOutputDeviceUID, !mixer.outputIsMonitorSpeakers else { return }
+        pendingNotchKeys += 1
+        DispatchQueue.main.async { [weak self] in
+            guard mixer.currentOutputControlLifetime == lifetime, !mixer.outputIsMonitorSpeakers else {
+                self?.pendingNotchKeys -= 1
+                return
+            }
             let completion: (AppVolumeMixer.OutputKeyResult) -> Void = { result in
+                defer { self?.pendingNotchKeys -= 1 }
                 if result == .fallback, outputUID == mixer.currentOutputDeviceUID, let fallback {
                     if precise, key.rollerDirection != nil {
                         fallback.flags.formUnion([.maskAlternate, .maskShift])
                     }
+                    self?.noteNativeVolumeKey(key, flags: fallback.flags)
                     fallback.setIntegerValueField(.eventSourceUserData, value: PreciseVolumeKeyEvents.postedMarker)
                     fallback.post(tap: .cgSessionEventTap)
-                    Self.postForwardedRelease(code)
+                    Self.postForwardedRelease(code, flags: fallback.flags)
                 }
             }
             // Audible input feedback uses the expected level immediately. HAL
@@ -338,9 +454,17 @@ final class PreciseVolumeRollerService: ObservableObject {
         return true
     }
 
-    private static func postForwardedRelease(_ code: Int32) {
+    static var volumeFeedbackEnabled: Bool { VolumeFeedbackSound.enabled }
+
+    static func playVolumeFeedback(on deviceUID: String? = nil) {
+        guard deviceUID == nil || deviceUID == AppVolumeMixer.shared.currentOutputDeviceUID else { return }
+        VolumeFeedbackSound.shared.schedule()
+    }
+
+    private static func postForwardedRelease(_ code: Int32, flags: CGEventFlags) {
+        let modifiers = UInt(flags.rawValue) & NSEvent.ModifierFlags.deviceIndependentFlagsMask.rawValue
         let event = NSEvent.otherEvent(with: .systemDefined, location: .zero,
-                                      modifierFlags: NSEvent.ModifierFlags(rawValue: 0xB00),
+                                      modifierFlags: NSEvent.ModifierFlags(rawValue: 0xB00 | modifiers),
                                       timestamp: 0, windowNumber: 0, context: nil,
                                       subtype: 8, data1: Int(code << 16) | 0xB00, data2: -1)?.cgEvent
         event?.setIntegerValueField(.eventSourceUserData, value: PreciseVolumeKeyEvents.postedMarker)
@@ -358,7 +482,11 @@ final class PreciseVolumeRollerService: ObservableObject {
         return (keyCode, direction, state == 0x0a, data1 & 1 != 0)
     }
 
-    private static func postFineStep(_ keyCode: Int32) {
-        PreciseVolumeKeyEvents.fineStep(keyCode).forEach { $0.post(tap: .cghidEventTap) }
+    @discardableResult
+    private static func postFineStep(_ keyCode: Int32, preserving flags: CGEventFlags = []) -> Bool {
+        let pair = PreciseVolumeKeyEvents.fineStep(keyCode, preserving: flags)
+        guard !pair.isEmpty else { return false }
+        pair.forEach { $0.post(tap: .cghidEventTap) }
+        return true
     }
 }

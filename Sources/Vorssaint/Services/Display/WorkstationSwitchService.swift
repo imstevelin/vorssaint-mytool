@@ -906,7 +906,7 @@ private final class WorkstationKeyRelay {
             | (CGEventMask(1) << CGEventType.keyDown.rawValue)
             | (CGEventMask(1) << CGEventType.keyUp.rawValue)
             | (CGEventMask(1) << systemDefined)
-        guard let port = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap,
+        guard let port = MainHandledTap.create(tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap,
                     eventsOfInterest: mask, callback: { proxy, type, event, context in
             guard let context else { return Unmanaged.passUnretained(event) }
             let relay = Unmanaged<WorkstationKeyRelay>.fromOpaque(context).takeUnretainedValue()
@@ -915,15 +915,15 @@ private final class WorkstationKeyRelay {
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, port, 0) else { return false }
         tap = port
         runLoopSource = source
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        MainHandledTap.serve(source)
         CGEvent.tapEnable(tap: port, enable: true)
         return true
     }
 
     func stop() {
         forwarding = false
-        if let tap { CFMachPortInvalidate(tap) }
-        if let runLoopSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes) }
+        if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
+        MainHandledTap.retire(tap, source: runLoopSource)
         tap = nil
         runLoopSource = nil
     }
@@ -932,11 +932,12 @@ private final class WorkstationKeyRelay {
         if let tap, !CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: true) }
     }
 
-    private func handle(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent) -> Bool {
+    private func handle(proxy: CGEventTapProxy?, type: CGEventType, event: CGEvent) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return false
         }
+        guard let proxy else { return false }
         if type == .keyDown || type == .keyUp {
             guard forwarding else { return false }
             let keyCode = Int(event.getIntegerValueField(.keyboardEventKeycode))
@@ -977,7 +978,7 @@ private final class WorkstationKeyRelay {
         for isDown in [true, false] {
             guard let forwarded = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: isDown) else { continue }
             forwarded.flags = event.flags.subtracting(.maskAlphaShift)
-            forwarded.tapPostEvent(proxy)
+            _ = MainHandledTap.post(forwarded, through: proxy)
         }
     }
 }
