@@ -300,7 +300,8 @@ struct NotchView: View {
         let pageSize = service.pageExpandedSize
         let contentSize = geometry.contentSize(for: pageSize)
         let expandedSize = service.expandedSize(for: pageSize)
-        let pageWidth = contentSize.width - service.mascotResidentInset * 2
+        let companionInset = service.mascotResidentInset
+        let pageWidth = contentSize.width - companionInset * 2
         let band = NotchBand(geometry: geometry, contentWidth: pageWidth)
         let feedback = headerFeedback
         let readsBelow = feedback != nil && levelBelow && !service.choosingFileDropDestination
