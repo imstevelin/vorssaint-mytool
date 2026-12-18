@@ -581,11 +581,13 @@ def main():
               "    private func screensChanged("])
           + "}\n}\n")
     hardware = "Sources/Vorssaint/ForkFeatures/DisplayControl/DisplayHardwareSupport.swift"
+    fork_ddc = "Sources/Vorssaint/ForkFeatures/DisplayControl/ForkDDCControls.swift"
     write("DisplayAudioBurst.swift", "import CoreGraphics\nimport Foundation\nextension DisplayAudioBurstTests {\n"
           + "".join(declaration(hardware, prefix) for prefix in ["enum DisplayHardwareControl:", "struct DisplayHardwareValue:", "struct DisplayHardwareState:"])
-          + declaration(brightness, "    private struct HardwareRoute").replace("private ", "", 1)
+          + declaration(brightness, "    struct HardwareRoute")
           + "final class Service: Fixture {\n"
-          + "".join(declaration(brightness, prefix).replace("private func", "func", 1) for prefix in [
+          + declaration(brightness, "    func updateForkHardwareControls(")
+          + "".join(declaration(fork_ddc, prefix).replace("private func", "func", 1) for prefix in [
               "    func stepHardwareAudio(", "    func setHardwareControl(", "    private func showHardwareAudioOSD("])
           + "}\n}\n")
     hidpi = "Sources/Vorssaint/ForkFeatures/DisplayControl/VirtualHiDPIService.swift"
@@ -637,7 +639,7 @@ def main():
     write("BrightnessStep.swift", "import CoreGraphics\nimport Foundation\nimport os\n"
           + "extension BrightnessStepTests {\n"
           + "".join(declaration(brightness, prefix).replace("private ", "", 1) for prefix in [
-              "    private struct Route", "    private enum DDCProbe"])
+              "    private struct Route", "    enum DDCProbe"])
           + "final class Service: Fixture {\n"
           + declaration(brightness, "    private func step(").replace("private ", "", 1)
           + declaration(brightness, "    private func commitStep(").replace("private ", "", 1)
@@ -653,7 +655,7 @@ def main():
           + declaration(brightness, "struct BrightnessDisplay:")
           + "".join(declaration(brightness, prefix).replace("private ", "", 1) for prefix in [
               "    private struct Route", "    private struct PendingWrite", "    private struct ExternalService",
-              "    private struct GammaTable", "    private enum DDCProbe", "    private struct AudioRoute"])
+              "    private struct GammaTable", "    enum DDCProbe", "    private struct AudioRoute"])
           + "final class Service: Fixture {\n"
           + "".join(declaration(brightness, prefix).replace("private ", "", 1) for prefix in [
               "    private static func restorationDisplayFingerprint(",
@@ -677,7 +679,7 @@ def main():
           + declaration(speaker_panel, "struct MonitorSpeakerVolumeRow:")
           + declaration(speaker_panel, "private struct SpeakerRowVisibility:")
           + "".join(declaration(brightness, prefix).replace("private ", "", 1) for prefix in [
-              "    private struct AudioRoute", "    private struct PendingAudio", "    private enum DDCProbe"])
+              "    private struct AudioRoute", "    private struct PendingAudio", "    enum DDCProbe"])
           + "final class Service: Fixture {\nstatic var shared = Service()\n"
           + "".join(declaration(brightness, prefix).replace("private func", "func", 1) for prefix in [
               "    func syncWithPreferences(", "    func stop(",
@@ -692,7 +694,7 @@ def main():
               "    func monitorSpeakerOutput(", "    private func confirmsZeroUnmute(", "    private func probeAudio("])
           + "}\n}\n"
           + "extension DisplaySpeakerVolumeTests.DDCWriter {\n"
-          + declaration(brightness, "    private func ddcSend(").replace("private func", "func", 1)
+          + declaration(brightness, "    func ddcSend(")
           + "}\nextension DisplaySpeakerVolumeTests.PreciseVolumeRollerService {\n"
           + "}\n")
     write("BrightnessKeyRouting.swift", "import AppKit\nimport os\n"
