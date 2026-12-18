@@ -1687,7 +1687,10 @@ def main():
               "    private static func restoringLoweredOutputVolume("])
           + "}\n")
     write("NotchVolumeRouting.swift", "import Foundation\nimport CoreGraphics\n"
-          + "extension NotchVolumeRoutingTests {\nfinal class Service: State {\n"
+          + "extension NotchVolumeRoutingTests {\n"
+          + declaration("Sources/Vorssaint/ForkFeatures/VolumeFeedback/ForkHardwareVolumeKeys.swift",
+                        "enum ForkHardwareVolumeKeys {")
+          + "final class Service: State {\n"
           + declaration("Sources/Vorssaint/Services/Audio/PreciseVolumeRollerService.swift",
                         "    private func routeNotchVolume(").replace("private func", "func", 1)
           + declaration("Sources/Vorssaint/Services/Audio/PreciseVolumeRollerService.swift",
