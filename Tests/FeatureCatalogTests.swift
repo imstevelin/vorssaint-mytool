@@ -418,11 +418,11 @@ enum FeatureCatalogTests {
 
         // MARK: Features hub catalog
 
-        suite.expect(AppFeature.allCases.count == 82, "feature catalog has 82 features")
+        suite.expect(AppFeature.allCases.count == 83, "feature catalog has 83 features")
         suite.expect(Set(AppFeature.allCases.map(\.rawValue)).count == AppFeature.allCases.count,
                "feature ids are unique")
         suite.expect(AppFeature.allCases.map(\.rawValue) == [
-            "switcher", "dockPreview", "dockClick", "windowMaximizer", "windowLayout", "autoQuit", "spacesOrder",
+            "switcher", "dockPreview", "dockClick", "windowMaximizer", "windowLayout", "windowMemory", "autoQuit", "spacesOrder",
             "scrollInverter", "scrollHorizontal", "scrollZoom", "focusFollowsMouse", "smoothScroll", "linearScroll", "scrollSpeed", "mouseAcceleration", "mouseNavigation", "mouseButtonShortcuts", "middleClick",
             "mouseClickDebounce", "keyboardDebounce", "textSnippets", "superKey", "quitWindowProtection",
             "clipboardHistory", "pastePlain", "finderCutPaste", "finderRename", "finderNewFile", "shelf", "urlCleaner",
@@ -600,6 +600,36 @@ enum FeatureCatalogTests {
                     == FeatureSettingsDestination(.energy, sectionAnchor: .workstation)
                 && AppFeature.workstation.settingsDestination.hasValidSectionAnchor,
                "workstation has an opt-in install and its own reachable settings")
+
+        suite.expect(!AppFeature.windowMemory.installedByDefault
+                && AppFeature.windowMemory.permissions == [.accessibility]
+                && AppFeature.windowMemory.settingsDestination
+                    == FeatureSettingsDestination(.windowLayout, sectionAnchor: .windowMemory)
+                && AppFeature.windowMemory.settingsDestination.hasValidSectionAnchor,
+               "window memory has its own installation, permission and settings destination")
+
+        let migrationSuite = "fork-feature-install-" + UUID().uuidString
+        if let prefs = UserDefaults(suiteName: migrationSuite) {
+            defer { prefs.removePersistentDomain(forName: migrationSuite) }
+            let registered = prefs.volatileDomain(forName: UserDefaults.registrationDomain)
+            defer { prefs.setVolatileDomain(registered, forName: UserDefaults.registrationDomain) }
+            prefs.removeVolatileDomain(forName: UserDefaults.registrationDomain)
+            prefs.set(true, forKey: DefaultsKey.workstationEnabled)
+            prefs.set(true, forKey: DefaultsKey.windowRememberSizes)
+            Defaults.migrateForkFeatureInstalls(in: prefs)
+            suite.expect(AppFeature.workstation.isAvailable(in: prefs)
+                         && AppFeature.windowMemory.isAvailable(in: prefs)
+                         && !prefs.bool(forKey: DefaultsKey.windowRestoreDisplayLayout),
+                         "upgrade installs the two already active features without changing their saved options")
+            prefs.set(false, forKey: AppFeature.workstation.availabilityKey)
+            prefs.set(false, forKey: AppFeature.windowMemory.availabilityKey)
+            Defaults.migrateForkFeatureInstalls(in: prefs)
+            suite.expect(!AppFeature.workstation.isAvailable(in: prefs)
+                         && !AppFeature.windowMemory.isAvailable(in: prefs),
+                         "migrations respect explicit feature removal")
+        } else {
+            suite.expect(false, "can create isolated fork migration defaults")
+        }
 
         // Most updating installs never saved an availability, so this list is
         // what they have: a feature leaving it would vanish for all of them.
@@ -2463,7 +2493,7 @@ enum FeatureCatalogTests {
                 == FeatureSettingsDestination(.windowLayout, sectionAnchor: .windowMaximizer)
                 && pageVisible(.windowLayout, available: [.windowMaximizer])
                 && !pageVisible(.windowLayout,
-                                available: allFeatures.subtracting([.windowLayout, .windowMaximizer])),
+                                available: allFeatures.subtracting([.windowLayout, .windowMaximizer, .windowMemory])),
                "the green button override and its exception list keep the window layout page on their own")
         suite.expect(AppFeature.cleaningMode.settingsDestination
                 == FeatureSettingsDestination(.quickTools, sectionAnchor: .cleaningMode),

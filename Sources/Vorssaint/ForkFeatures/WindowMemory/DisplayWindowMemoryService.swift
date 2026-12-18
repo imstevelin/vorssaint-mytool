@@ -109,7 +109,7 @@ final class DisplayWindowMemoryService {
 
     func syncWithPreferences() {
         guard !removing else { return }
-        let wanted = AppFeature.windowLayout.isAvailable
+        let wanted = AppFeature.windowMemory.isAvailable
             && (defaults.bool(forKey: DefaultsKey.windowRememberSizes)
                 || defaults.bool(forKey: DefaultsKey.windowRestoreDisplayLayout))
             && AXIsProcessTrusted() && SessionActivity.shared.isActive

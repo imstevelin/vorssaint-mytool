@@ -1225,6 +1225,7 @@ extension AppFeature {
         case .dockPreview: return s.dockPreviewName
         case .dockClick: return hub.titleDockClick
         case .windowMaximizer: return s.windowMaximizeName
+        case .windowMemory: return DisplayWindowMemoryStrings.localized(language).section
         case .windowLayout: return FeatureStrings.windowLayout(language).title
         case .autoQuit: return s.autoQuitName
         case .spacesOrder: return s.spacesOrderName
@@ -1314,6 +1315,7 @@ extension AppFeature {
         case .dockPreview: return hub.descDockPreview
         case .dockClick: return hub.descDockClick
         case .windowMaximizer: return hub.descWindowMaximizer
+        case .windowMemory: return DisplayWindowMemoryStrings.localized(L10n.shared.language).rememberSizeCaption
         case .windowLayout: return hub.descWindowLayout
         case .autoQuit: return hub.descAutoQuit
         case .spacesOrder: return L10n.shared.s.spacesOrderCaption
