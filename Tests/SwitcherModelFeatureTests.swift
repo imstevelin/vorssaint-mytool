@@ -2572,14 +2572,15 @@ enum SwitcherModelFeatureTests {
         // decision above is made consciously, never by omission.
         let releasePlist = NSDictionary(contentsOfFile: "Resources/Info.plist")
         let plistVersion = (releasePlist?["CFBundleShortVersionString"] as? String) ?? ""
-        // Fork 1.4.0 deliberately keeps the official-only support invitation
-        // pinned upstream; a fork update must not trigger it.
-        suite.expect(!SupportUpdateIntroInfo.shouldShow(appVersion: "1.4.0", lastSeenVersion: nil),
-               "fork 1.4.0 never triggers the official stable support invitation")
-        suite.expect(plistVersion == "1.4.0",
-               "bumping the app version requires re-deciding the support prompt pin above")
+        let upstreamState = (try? Data(contentsOf: URL(fileURLWithPath: "docs/upstream-state.json")))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        let upstreamTag = upstreamState?["official_release"] as? String
+        suite.expect(!plistVersion.isEmpty && upstreamTag == "v\(plistVersion)",
+                     "the fork bundle uses the integrated official stable release number")
+        suite.expect(!AppInfo.showsUpstreamSupportInvitation,
+                     "matching the upstream stable version does not opt the fork into the support invitation")
         let plistBuild = (releasePlist?["CFBundleVersion"] as? String) ?? ""
-        suite.expect(plistBuild == "17",
+        suite.expect(plistBuild == "18",
                "every app version needs its own incremented bundle build")
         suite.expect(UpdateHighlightsInfo.releaseVersion == "3.4.0",
                "the stable release has its own tour marker without changing the installed version")

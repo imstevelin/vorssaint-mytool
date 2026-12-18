@@ -10,6 +10,7 @@ enum UpdateIntroFlowTests {
         static var version = "3.4.0"
         static var isBeta: Bool { version.contains("beta") }
         static var isDeveloperBuild = false
+        static var showsUpstreamSupportInvitation = true
     }
     enum UserDefaults { static var standard: Foundation.UserDefaults! }
     enum DispatchQueue {
@@ -96,6 +97,7 @@ enum UpdateIntroFlowTests {
         func reset(_ version: String) -> Host {
             UserDefaults.standard.removePersistentDomain(forName: domain)
             AppInfo.version = version
+            AppInfo.showsUpstreamSupportInvitation = true
             DispatchQueue.main = DispatchQueue.Queue()
             WindowActivationPolicy.retention = WindowActivationRetention()
             WindowActivationPolicy.history = []
@@ -131,6 +133,16 @@ enum UpdateIntroFlowTests {
                 }
             }
         }
+        let fork = reset("3.4.6")
+        AppInfo.showsUpstreamSupportInvitation = false
+        UserDefaults.standard.set(UpdateHighlightsInfo.releaseVersion, forKey: DefaultsKey.updateHighlightsSeenVersion)
+        fork.presentUpdateIntros()
+        suite.expect(fork.shown == ["finished"],
+                     "a fork sharing the upstream release number skips the upstream support invitation")
+        fork.markOnboardingComplete()
+        suite.expect(UserDefaults.standard.string(forKey: DefaultsKey.supportUpdateIntroVersion) == nil,
+                     "fork onboarding leaves the upstream invitation marker untouched")
+
         // Finishing both intros in the previous stable still allows the new invitation once.
         let updated = reset("3.4.6")
         UserDefaults.standard.set(UpdateHighlightsInfo.releaseVersion, forKey: DefaultsKey.updateHighlightsSeenVersion)

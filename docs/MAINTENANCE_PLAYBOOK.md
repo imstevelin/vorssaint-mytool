@@ -45,7 +45,7 @@ Developer 的 bundle ID 為 `com.imstevelin.vorssaint-imstevelin.dev`，與正�
 
 ## 更新正式 App 與發版
 
-只有準備驗收或發版時才操作正式 App；功能分支編譯成功不代表可以發版。使用乾淨且已通過 CI 的 main，提升 fork 版本／build，同步更新 `Tests/SwitcherModelFeatureTests.swift` 的版本保護斷言並明確決定支援提示規則，更新 `FORK_RELEASE.md`，依序建置、驗證及封裝：
+只有準備驗收或發版時才操作正式 App；功能分支編譯成功不代表可以發版。使用乾淨且已通過 CI 的 main，核對版本號與已整合的官方正式版一致，並遞增 fork build，同步更新 `Tests/SwitcherModelFeatureTests.swift` 的版本保護斷言並明確決定支援提示規則，更新 `FORK_RELEASE.md`，依序建置、驗證及封裝：
 
 ```sh
 ./build.sh
@@ -54,7 +54,7 @@ codesign --verify --deep --strict 'build/stage/實用小工具.app'
 ./Tools/make-dmg.sh
 ```
 
-保留舊 App 與自己的設定備份，完成實機驗收後才更新 `/Applications/實用小工具.app`。標籤只指向該次已提交、驗證的 main 版本，以 fork `v1.x` tag 建立 GitHub Release、上傳對應 DMG 和 SHA-256。每個公開版本都使用新版本號，不覆蓋已發佈的資產。沿用正式 bundle ID 與簽署識別以維持設定／權限；macOS 仍可能重新要求權限。
+保留舊 App 與自己的設定備份，完成實機驗收後才更新 `/Applications/實用小工具.app`。標籤只指向該次已提交、驗證的 main 版本，以對應版本的 `v<版本號>` tag 建立 GitHub Release、上傳對應 DMG 和 SHA-256。每個公開版本都使用新版本號，不覆蓋已發佈的資產。沿用正式 bundle ID 與簽署識別以維持設定／權限；macOS 仍可能重新要求權限。
 
 現有 `release.yml` 限制官方 repo／actor，並不會替 fork 自動發版。目前 fork 是手動發版、手動下載安裝，不會自動覆蓋正式 App。Apple Development 簽署不等於 Developer ID 公證。
 

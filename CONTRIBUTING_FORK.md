@@ -11,5 +11,5 @@
 - 合入 main 前完成相關 suite、`./build.sh --test`、`./build.sh`、`./build/VorssaintImstevelin --selftest` 與簽章驗證，檢查 Fork CI。發版另驗證 DMG。
 - 不得把建置、單元測試或程序啟動當成實體螢幕、藍牙音訊、長錄影、耗電的驗證。同步紀錄要明列實測與未驗證項目。
 - 每次同步更新 `docs/upstream-state.json` 及 `docs/upstream-sync/` 紀錄；寫入來源 SHA、衝突處理、測試、延後項目與下次檢查日期。
-- 發版使用 fork `1.x` 版本與自己的 Releases；main 合併不等於已發版，也不自動安裝到使用者的正式 App。
+- App 版本號與已整合的官方正式版一致，build 由 fork 獨立遞增。發版使用 fork 自己的 Releases；合併 main、公開發版及安裝各自執行。
 - 排程只讀取、比較並產出報告；不自動合併、發版、安裝或修改使用者設定。
