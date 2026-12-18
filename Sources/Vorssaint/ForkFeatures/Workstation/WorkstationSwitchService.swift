@@ -125,8 +125,9 @@ final class WorkstationSwitchService: ObservableObject {
 
     func generatePairingCode() {
         cancelPairingCode()
-        updatePairing(nil) { [weak self] in
-            guard let self else { return }
+        let revision = invitationRevision
+        updatePairing(nil, completion: { [weak self] in
+            guard let self, self.invitationRevision == revision, Self.isEnabled else { return }
             do {
                 guard let invitation = try WorkstationPairingCode(host: self.lanAddress, fingerprint: self.localFingerprint) else {
                     self.status = DisplayControlText.text("找不到可用的區網 IPv4 位址。", "No LAN IPv4 address is available.")
@@ -153,10 +154,13 @@ final class WorkstationSwitchService: ObservableObject {
                     }
                 }
             } catch { self.status = error.localizedDescription }
-        }
+        })
     }
 
+    private var invitationRevision = 0
+
     private func cancelPairingCode() {
+        invitationRevision &+= 1
         pairingInvitation?.cancel()
         pairingInvitation = nil
         pairingCode = ""
@@ -188,13 +192,17 @@ final class WorkstationSwitchService: ObservableObject {
 
     private func updatePairing(_ fingerprint: String?, onFailure: (() -> Void)? = nil,
                                completion: (() -> Void)? = nil) {
-        guard !pairingBusy else { return }
+        guard Self.isEnabled, !pairingBusy else {
+            onFailure?()
+            return
+        }
         guard let script = Bundle.main.url(forResource: "setup-workstation-deskflow", withExtension: "sh") else {
             status = DisplayControlText.text("找不到內建配對工具。", "The pairing tool is missing from this build.")
             onFailure?()
             return
         }
         pairingBusy = true
+        let revision = invitationRevision
         DispatchQueue.global(qos: .userInitiated).async {
             let result: Result<(String, String), Error>
             do {
@@ -217,6 +225,10 @@ final class WorkstationSwitchService: ObservableObject {
             } catch { result = .failure(error) }
             DispatchQueue.main.async {
                 self.pairingBusy = false
+                guard self.invitationRevision == revision, Self.isEnabled else {
+                    onFailure?()
+                    return
+                }
                 switch result {
                 case let .success((local, peer)):
                     self.localFingerprint = local
@@ -241,13 +253,20 @@ final class WorkstationSwitchService: ObservableObject {
         else { shared.stop() }
     }
 
+    private static var isEnabled: Bool {
+        AppFeature.workstation.isAvailable && AppFeature.brightness.isAvailable
+            && UserDefaults.standard.bool(forKey: DefaultsKey.workstationEnabled)
+            && UserDefaults.standard.bool(forKey: DefaultsKey.brightnessControlEnabled)
+    }
+
     func syncWithPreferences() {
-        let defaults = UserDefaults.standard
-        let enabled = AppFeature.workstation.isAvailable && AppFeature.brightness.isAvailable && defaults.bool(forKey: DefaultsKey.workstationEnabled)
-            && defaults.bool(forKey: DefaultsKey.brightnessControlEnabled)
-        let usesDeskflow = enabled && defaults.bool(forKey: DefaultsKey.workstationDeskflowEnabled)
+        guard Self.isEnabled else {
+            stop()
+            return
+        }
+        let usesDeskflow = UserDefaults.standard.bool(forKey: DefaultsKey.workstationDeskflowEnabled)
         hotkey.onPress = { [weak self] in self?.switchToWindows() }
-        shortcutAvailable = hotkey.sync(enabled: enabled && !usesDeskflow,
+        shortcutAvailable = hotkey.sync(enabled: !usesDeskflow,
                                         shortcut: Self.shortcut, storageKey: DefaultsKey.workstationShortcut)
         if usesDeskflow {
             watchWorkstationNetwork()
@@ -262,6 +281,7 @@ final class WorkstationSwitchService: ObservableObject {
         generation &+= 1
         cancelPairingCode()
         hotkey.unregister()
+        shortcutAvailable = false
         stopWatchingWorkstationNetwork()
         stopDeskflow()
     }
