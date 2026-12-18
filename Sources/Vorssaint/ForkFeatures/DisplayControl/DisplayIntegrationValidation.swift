@@ -25,13 +25,8 @@ enum DisplayIntegrationValidation {
         if let data = try? JSONEncoder().encode(baseline) { try? data.write(to: output.appendingPathExtension("baseline.json")) }
         let defaults = UserDefaults.standard
         let oldEnabled = defaults.object(forKey: DefaultsKey.brightnessControlEnabled)
-        let oldHiDPI = defaults.object(forKey: AppFeature.displayHiDPI.availabilityKey)
-        func restoreHiDPIAvailability() {
-            defaults.set(oldHiDPI, forKey: AppFeature.displayHiDPI.availabilityKey)
-        }
         let oldProfiles = defaults.object(forKey: "virtualHiDPIProfilesLocalV1")
         let crashMode = CommandLine.arguments.contains("--verify-display-crash")
-        defaults.set(true, forKey: AppFeature.displayHiDPI.availabilityKey)
         defaults.set(true, forKey: DefaultsKey.brightnessControlEnabled)
         let service = BrightnessService.shared
         service.syncWithPreferences()
@@ -42,7 +37,7 @@ enum DisplayIntegrationValidation {
         }
         guard let display = service.displays.first(where: { !$0.isBuiltIn && $0.isActive && service.hardwareControls[$0.id] != nil }) else {
             record("failed", ["reason": "No matched physical DDC display"])
-            restoreHiDPIAvailability(); restorePreference(defaults, value: oldEnabled); NSApp.terminate(nil); return
+            restorePreference(defaults, value: oldEnabled); NSApp.terminate(nil); return
         }
         let id = display.id
         record("physical", ["id": id, "name": display.name, "brightness": display.brightness])
@@ -80,7 +75,7 @@ enum DisplayIntegrationValidation {
         let fullSize = CommandLine.arguments.contains("--verify-display-2560")
         let profile = VirtualHiDPIService.Profile(width: fullSize ? 2560 : 1920,
                                                   height: fullSize ? 1440 : 1080, rate: 60)
-        hiDPI.enable(id, profile: profile, preferNative: false)
+        hiDPI.enableForValidation(id, profile: profile)
         for _ in 0..<120 {
             if hiDPI.confirmationDisplay == id || hiDPI.failure != nil { break }
             try? await Task.sleep(nanoseconds: 100_000_000)
@@ -91,7 +86,6 @@ enum DisplayIntegrationValidation {
                 "height": mode?.height ?? 0, "pixelWidth": mode?.pixelWidth ?? 0, "pixelHeight": mode?.pixelHeight ?? 0])
             if crashMode {
                 hiDPI.confirm()
-                restoreHiDPIAvailability()
                 restorePreference(defaults, value: oldEnabled)
                 if let oldProfiles { defaults.set(oldProfiles, forKey: "virtualHiDPIProfilesLocalV1") }
                 else { defaults.removeObject(forKey: "virtualHiDPIProfilesLocalV1") }
@@ -103,7 +97,7 @@ enum DisplayIntegrationValidation {
             // Intentionally do not confirm: independent helper must roll back.
             try? await Task.sleep(nanoseconds: 18_000_000_000)
             record("timeoutRollback", ["sessions": hiDPI.sessions.count, "baselineMatches": snapshotMatches(baseline)])
-            hiDPI.enable(id, profile: profile, preferNative: false)
+            hiDPI.enableForValidation(id, profile: profile)
             for _ in 0..<120 {
                 if hiDPI.confirmationDisplay == id || hiDPI.failure != nil { break }
                 try? await Task.sleep(nanoseconds: 100_000_000)
@@ -127,7 +121,6 @@ enum DisplayIntegrationValidation {
                                 "matches": reading?.current == originals[code]])
         }
         record("done", ["baselineMatches": snapshotMatches(baseline), "remainingSessions": hiDPI.sessions.count])
-        restoreHiDPIAvailability()
         restorePreference(defaults, value: oldEnabled)
         NSApp.terminate(nil)
     }

@@ -2200,7 +2200,11 @@ enum Defaults {
     }
 
     static func migrateForkFeatureInstalls(in defaults: UserDefaults) {
-        DisplayHiDPIAvailability.migrateInstall(in: defaults)
+        if defaults.object(forKey: AppFeature.displayHiDPI.availabilityKey) == nil,
+           defaults.object(forKey: AppFeature.brightness.availabilityKey) as? Bool != false,
+           DisplayHiDPIAvailability.hasLegacyProfile(in: defaults) {
+            defaults.set(true, forKey: AppFeature.displayHiDPI.availabilityKey)
+        }
         if defaults.object(forKey: AppFeature.bluetoothAudioRecovery.availabilityKey) == nil,
            defaults.object(forKey: AppFeature.soundOutputSwitcher.availabilityKey) as? Bool != false,
            defaults.bool(forKey: DefaultsKey.bluetoothAudioRecoveryEnabled) {

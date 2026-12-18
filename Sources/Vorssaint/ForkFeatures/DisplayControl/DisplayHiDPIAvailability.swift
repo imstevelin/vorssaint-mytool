@@ -10,16 +10,13 @@ enum DisplayHiDPIAvailability {
             && UserDefaults.standard.bool(forKey: DefaultsKey.brightnessControlEnabled)
     }
 
-    static func migrateInstall(in defaults: UserDefaults) {
-        guard defaults.object(forKey: AppFeature.displayHiDPI.availabilityKey) == nil,
-              defaults.object(forKey: AppFeature.brightness.availabilityKey) as? Bool != false,
-              [profilesKey, requestsKey].contains(where: { key in
-                  guard let data = defaults.data(forKey: key),
-                        let entries = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-                  else { return false }
-                  return !entries.isEmpty
-              }) else { return }
-        defaults.set(true, forKey: AppFeature.displayHiDPI.availabilityKey)
+    static func hasLegacyProfile(in defaults: UserDefaults) -> Bool {
+        [profilesKey, requestsKey].contains { key in
+            guard let data = defaults.data(forKey: key),
+                  let entries = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            else { return false }
+            return !entries.isEmpty
+        }
     }
 }
 

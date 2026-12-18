@@ -210,6 +210,19 @@ final class VirtualHiDPIService: ObservableObject {
     func enable(_ id: CGDirectDisplayID, profile: Profile, preferNative: Bool = true,
                 automaticallyConfirm: Bool = false, preservePhysicalRate: Bool = false) {
         guard DisplayHiDPIAvailability.isActive else { return }
+        beginActivation(id, profile: profile, preferNative: preferNative,
+                        automaticallyConfirm: automaticallyConfirm, preservePhysicalRate: preservePhysicalRate)
+    }
+
+    #if VORSSAINT_DEVELOPMENT
+    func enableForValidation(_ id: CGDirectDisplayID, profile: Profile) {
+        beginActivation(id, profile: profile, preferNative: false,
+                        automaticallyConfirm: false, preservePhysicalRate: false)
+    }
+    #endif
+
+    private func beginActivation(_ id: CGDirectDisplayID, profile: Profile, preferNative: Bool,
+                                 automaticallyConfirm: Bool, preservePhysicalRate: Bool) {
         var profile = profile
         // Resolve on the user action, not in a SwiftUI body. The asynchronous
         // brightness scan may not have populated the physical-rate cache yet.
