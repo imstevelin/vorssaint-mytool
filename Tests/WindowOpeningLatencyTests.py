@@ -27,7 +27,14 @@ def main():
     args = parser.parse_args()
     def source(path):
         if args.baseline:
-            return subprocess.check_output(['git', 'show', f'{args.baseline}:{path}'], cwd=ROOT, text=True)
+            relative = Path(path).name
+            candidates = [path, f'Sources/Vorssaint/Services/WindowLayout/{relative}']
+            for candidate in candidates:
+                location = f'{args.baseline}:{candidate}'
+                if subprocess.run(['git', 'cat-file', '-e', location], cwd=ROOT,
+                                  stderr=subprocess.DEVNULL).returncode == 0:
+                    return subprocess.check_output(['git', 'show', location], cwd=ROOT, text=True)
+            raise FileNotFoundError(f'{path} was not found at {args.baseline}')
         return (ROOT / path).read_text()
     with tempfile.TemporaryDirectory(prefix='window-opening-native-') as temp:
         temp = Path(temp)
