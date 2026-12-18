@@ -21,9 +21,11 @@
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
+		<string>nl</string>
 		<string>pt-BR</string>
 		<string>es</string>
 		<string>sk</string>
+		<string>cs</string>
 		<string>de</string>
 		<string>fr</string>
 		<string>it</string>
@@ -35,6 +37,7 @@
 		<string>uk</string>
 		<string>zh-TW</string>
 		<string>zh-HK</string>
+		<string>ca</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>實用小工具</string>
@@ -45,6 +48,15 @@
 	<key>CFBundleSupportedPlatforms</key>
 	<array>
 		<string>MacOSX</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.imstevelin.vorssaint-imstevelin.finder-new-file</string>
+			<key>CFBundleURLSchemes</key>
+			<array><string>vorssaint-imstevelin-new-file</string></array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>17</string>
@@ -57,11 +69,11 @@
 	<key>NSAppleEventsUsageDescription</key>
 	<string>實用小工具 uses Automation to move files, send items to the Trash, open requested commands and control playback in your media apps.</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>實用小工具 uses each app's audio to adjust its volume in the mixer, to move Dynamic Island's music bars and to include the Mac's sound in the screen recordings you start. Nothing leaves your Mac.</string>
+	<string>實用小工具 uses each app's audio for the volume mixer and Dynamic Island's music bars. You choose whether to include Mac sound in audio-only or screen recordings, stream it via AirPlay or share a recording.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>實用小工具 uses Bluetooth only to read the battery level of connected peripherals. Nothing leaves your Mac.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>實用小工具 records your microphone only when you turn it on for a screen recording. The audio stays on your Mac unless you choose to create a temporary link.</string>
+	<string>實用小工具 uses your microphone only when you turn it on for an audio-only or screen recording. You choose whether to share the recording. Creating a temporary link uploads the video with the audio you keep.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Show your upcoming appointments in the notch. Calendar events stay on this Mac.</string>
 	<key>NSCameraUsageDescription</key>
@@ -80,6 +92,17 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Vorssaint contributors · Unofficial fork by imstevelin</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.imstevelin.vorssaint-imstevelin.finder-new-file.reorder</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

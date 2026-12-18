@@ -1,7 +1,7 @@
 {
   "upstream_repository": "vorssaint/vorssaint-utils",
-  "upstream_commit": "faada18df1b90572cddc6182ce7fc04e0eb1435c",
-  "integrated_on": "2026-11-21",
-  "official_release": "v3.4.4",
-  "record": "docs/upstream-sync/2026-11-21.md"
+  "upstream_commit": "9f09804e0a8d1c6a98acc8cf6207203923d43cbe",
+  "integrated_on": "2026-12-18",
+  "official_release": "v3.4.6",
+  "record": "docs/upstream-sync/2026-12-18.md"
 }

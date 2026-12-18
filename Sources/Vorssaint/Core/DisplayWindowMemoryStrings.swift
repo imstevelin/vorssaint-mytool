@@ -10,7 +10,7 @@ struct DisplayWindowMemoryStrings {
 
     static func localized(_ language: AppLanguage) -> Self {
         switch language {
-        case .enUS: return .init(section: "Display memory", rememberSize: "Remember window size and position per display", rememberSizeCaption: "Restore the last size and position when a window reopens or moves to another display, including windowed maximum.", restoreLayout: "Restore layout when a display reconnects", restoreLayoutCaption: "After reconnection, move and resize windows that are still open to their last positions on that display.")
+        case .enUS, .nl, .cs, .ca: return .init(section: "Display memory", rememberSize: "Remember window size and position per display", rememberSizeCaption: "Restore the last size and position when a window reopens or moves to another display, including windowed maximum.", restoreLayout: "Restore layout when a display reconnects", restoreLayoutCaption: "After reconnection, move and resize windows that are still open to their last positions on that display.")
         case .zhTW: return .init(section: "螢幕視窗記憶", rememberSize: "依螢幕記住視窗大小與位置", rememberSizeCaption: "重新開啟視窗或移到另一個螢幕時，還原上次的大小與位置，包含視窗化最大狀態。", restoreLayout: "螢幕重新連接時還原佈局", restoreLayoutCaption: "重新連接後，將仍開啟的視窗移回該螢幕上次的位置並調整大小。")
         case .zhHK: return .init(section: "螢幕視窗記憶", rememberSize: "按螢幕記住視窗大小與位置", rememberSizeCaption: "重新開啟視窗或移到另一個螢幕時，還原上次的大小與位置，包括視窗化最大狀態。", restoreLayout: "螢幕重新連接時還原佈局", restoreLayoutCaption: "重新連接後，將仍開啟的視窗移回該螢幕上次的位置並調整大小。")
         case .zhHans: return .init(section: "显示器窗口记忆", rememberSize: "按显示器记住窗口大小和位置", rememberSizeCaption: "重新打开窗口或移到另一台显示器时，恢复上次的大小和位置，包括窗口最大化状态。", restoreLayout: "显示器重新连接时恢复布局", restoreLayoutCaption: "重新连接后，将仍打开的窗口移回该显示器上次的位置并调整大小。")
