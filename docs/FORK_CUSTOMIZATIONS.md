@@ -8,11 +8,13 @@
 | 設定遷移／移除 | Defaults、SettingsBackupSupport、SelfUninstall | 首次相容匯入不覆蓋已有選擇；移除僅清自己的資料 | preferences、app-management、PreferenceCleanupTests、UninstallSpacesTests |
 | 視窗記憶 | DisplayWindowMemoryService／Support、AXCache、ProfileStore、WindowServerSnapshot | 每顯示器配置保存、手動拖拉優先、一次還原、排除浮動／固定視窗、保留歷史 | resource-usage、window-layout；實機重接、解析度切換、不同 App AX 相容性 |
 | HiDPI／顯示控制 | VirtualHiDPIService、BrightnessService、DisplayRecoverySupport、VirtualDisplayBridge／Host | 恢復 helper、色彩／更新率限制、DDC、鏡像與硬體按鍵路徑 | display-restoration、software-dimming、resource-usage；實體螢幕、色彩、睡醒與斷線 |
-| 藍牙音訊修復 | BluetoothSleepService／Support | 僅指定裝置成為預設輸出才動作、保留離線選擇、30 分鐘間隔、防重啟循環與可撤銷授權 | app-management；指定／未指定裝置連線及實際音訊 |
+| 藍牙音訊修復 | BluetoothAudioRecoveryService／Policy | 僅指定裝置成為預設輸出才動作、保留離線選擇、30 分鐘間隔、防重啟循環與可撤銷授權 | app-management；指定／未指定裝置連線及實際音訊 |
 | 音量／回饋 | SystemOutputControl、VolumeFeedbackSound、AudioFeedbackBridge、AppVolumeMixer、PreciseVolumeRollerService | CoreAudio 優先、DDC fallback、系統與島共用音量／靜音行為、每次點按回饋；音訊重配置例外不可跨入 Swift，失敗可重試 | mixer、app-management、notch、原生例外注入；耳機拔除、歸零靜音、粗階音量、DDC 喇叭 |
 | 小夥伴 | NotchMascotSupport／View、NotchService、NotchView | 五種自訂動物、正面單色、可見輪廓置中、26–36 秒來訪、游標／摸摸、減少動態與不可見暫停 | notch；展開／收合、不同內容頁、窄畫面、游標互動、實機資源使用 |
 | AI 日誌效能 | AgentUsageService／Store 與各 reader | 可取消掃描、非阻塞停用、佇列保存順序、Copilot 淺層探索；整合官方 reader protocol／多帳號 | agents、resource-usage；長歷史啟動與停用／重啟 |
 | 錄影／媒體效能 | RecorderPointerSpool、ScreenRecorderService、MediaVideoTargetEncoder | 完整游標精度、磁碟失敗 fallback、串流編碼、取消及聲軌；整合官方 GIF／影格修正 | recorder、recording、media、resource-usage；長錄影、實際收音及取消 |
+
+工作站切換、視窗記憶、外接顯示器 HiDPI 與藍牙喇叭修復各自沿用「功能」頁的安裝流程。遷移已啟用的舊設定，保留明確的移除選擇。DDC、音量、AI 掃描與錄影的共用接點見 [客製模組](FORK_FEATURE_MODULES.md)。
 
 ## 行為交集的處理
 

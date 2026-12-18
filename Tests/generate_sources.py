@@ -58,16 +58,16 @@ def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     write("SystemOutputControlRuntime.swift", "import AppKit\nimport Combine\nimport SwiftUI\n"
           + "extension SystemOutputControlTests {\n"
-          + declaration("Sources/Vorssaint/Services/Audio/SystemOutputControl.swift", "final class SystemOutputControl:")
+          + declaration("Sources/Vorssaint/ForkFeatures/VolumeFeedback/SystemOutputControl.swift", "final class SystemOutputControl:")
           + "struct MenuControl {\nlet output = SystemOutputControl.shared\nvar inNotch = false\n"
           + declaration("Sources/Vorssaint/UI/MenuPanel/MixerSection.swift", "    private func setSystemOutputVolume(").replace("private func", "func", 1)
           + declaration("Sources/Vorssaint/UI/MenuPanel/MixerSection.swift", "    private var systemOutputVolumeBinding:").replace("private var", "var", 1)
           + "}\n}\n")
     write("VolumeFeedbackSoundRuntime.swift", "import Foundation\nextension VolumeFeedbackSoundTests {\n"
-          + declaration("Sources/Vorssaint/Services/Audio/VolumeFeedbackSound.swift", "final class VolumeFeedbackSound")
+          + declaration("Sources/Vorssaint/ForkFeatures/VolumeFeedback/VolumeFeedbackSound.swift", "final class VolumeFeedbackSound")
           + "}\n")
     write("VolumeFeedbackAudioPlayerRuntime.swift", "import Foundation\nextension VolumeFeedbackAudioPlayerTests {\n"
-          + declaration("Sources/Vorssaint/Services/Audio/VolumeFeedbackSound.swift", "final class VolumeFeedbackAudioPlayer")
+          + declaration("Sources/Vorssaint/ForkFeatures/VolumeFeedback/VolumeFeedbackSound.swift", "final class VolumeFeedbackAudioPlayer")
           + "}\n")
     write("NotchCalendarRestart.swift", "import AppKit\nimport Combine\nimport EventKit\n"
           + "extension NotchCalendarRestartTests {\n"
@@ -580,16 +580,18 @@ def main():
               "    private func reapplyManagedDisplayDisables(", "    private func observeScreenUnlock(",
               "    private func screensChanged("])
           + "}\n}\n")
-    hardware = "Sources/Vorssaint/Services/Display/DisplayHardwareSupport.swift"
+    hardware = "Sources/Vorssaint/ForkFeatures/DisplayControl/DisplayHardwareSupport.swift"
+    fork_ddc = "Sources/Vorssaint/ForkFeatures/DisplayControl/ForkDDCControls.swift"
     write("DisplayAudioBurst.swift", "import CoreGraphics\nimport Foundation\nextension DisplayAudioBurstTests {\n"
           + "".join(declaration(hardware, prefix) for prefix in ["enum DisplayHardwareControl:", "struct DisplayHardwareValue:", "struct DisplayHardwareState:"])
-          + declaration(brightness, "    private struct HardwareRoute").replace("private ", "", 1)
+          + declaration(brightness, "    struct HardwareRoute")
           + "final class Service: Fixture {\n"
-          + "".join(declaration(brightness, prefix).replace("private func", "func", 1) for prefix in [
+          + declaration(brightness, "    func updateForkHardwareControls(")
+          + "".join(declaration(fork_ddc, prefix).replace("private func", "func", 1) for prefix in [
               "    func stepHardwareAudio(", "    func setHardwareControl(", "    private func showHardwareAudioOSD("])
           + "}\n}\n")
-    hidpi = "Sources/Vorssaint/Services/Display/VirtualHiDPIService.swift"
-    memory_service = "Sources/Vorssaint/Services/WindowLayout/DisplayWindowMemoryService.swift"
+    hidpi = "Sources/Vorssaint/ForkFeatures/DisplayControl/VirtualHiDPIService.swift"
+    memory_service = "Sources/Vorssaint/ForkFeatures/WindowMemory/DisplayWindowMemoryService.swift"
     write("ResourceRemovalBarrier.swift", "import Foundation\nextension ResourceRemovalBarrierTests {\nfinal class Host: Fixture {\n"
           + declaration(memory_service, "    func prepareForRemoval()")
           + "}\n}\n")
@@ -637,7 +639,7 @@ def main():
     write("BrightnessStep.swift", "import CoreGraphics\nimport Foundation\nimport os\n"
           + "extension BrightnessStepTests {\n"
           + "".join(declaration(brightness, prefix).replace("private ", "", 1) for prefix in [
-              "    private struct Route", "    private enum DDCProbe"])
+              "    private struct Route", "    enum DDCProbe"])
           + "final class Service: Fixture {\n"
           + declaration(brightness, "    private func step(").replace("private ", "", 1)
           + declaration(brightness, "    private func commitStep(").replace("private ", "", 1)
@@ -653,7 +655,7 @@ def main():
           + declaration(brightness, "struct BrightnessDisplay:")
           + "".join(declaration(brightness, prefix).replace("private ", "", 1) for prefix in [
               "    private struct Route", "    private struct PendingWrite", "    private struct ExternalService",
-              "    private struct GammaTable", "    private enum DDCProbe", "    private struct AudioRoute"])
+              "    private struct GammaTable", "    enum DDCProbe", "    private struct AudioRoute"])
           + "final class Service: Fixture {\n"
           + "".join(declaration(brightness, prefix).replace("private ", "", 1) for prefix in [
               "    private static func restorationDisplayFingerprint(",
@@ -677,7 +679,7 @@ def main():
           + declaration(speaker_panel, "struct MonitorSpeakerVolumeRow:")
           + declaration(speaker_panel, "private struct SpeakerRowVisibility:")
           + "".join(declaration(brightness, prefix).replace("private ", "", 1) for prefix in [
-              "    private struct AudioRoute", "    private struct PendingAudio", "    private enum DDCProbe"])
+              "    private struct AudioRoute", "    private struct PendingAudio", "    enum DDCProbe"])
           + "final class Service: Fixture {\nstatic var shared = Service()\n"
           + "".join(declaration(brightness, prefix).replace("private func", "func", 1) for prefix in [
               "    func syncWithPreferences(", "    func stop(",
@@ -692,7 +694,7 @@ def main():
               "    func monitorSpeakerOutput(", "    private func confirmsZeroUnmute(", "    private func probeAudio("])
           + "}\n}\n"
           + "extension DisplaySpeakerVolumeTests.DDCWriter {\n"
-          + declaration(brightness, "    private func ddcSend(").replace("private func", "func", 1)
+          + declaration(brightness, "    func ddcSend(")
           + "}\nextension DisplaySpeakerVolumeTests.PreciseVolumeRollerService {\n"
           + "}\n")
     write("BrightnessKeyRouting.swift", "import AppKit\nimport os\n"
@@ -1685,7 +1687,10 @@ def main():
               "    private static func restoringLoweredOutputVolume("])
           + "}\n")
     write("NotchVolumeRouting.swift", "import Foundation\nimport CoreGraphics\n"
-          + "extension NotchVolumeRoutingTests {\nfinal class Service: State {\n"
+          + "extension NotchVolumeRoutingTests {\n"
+          + declaration("Sources/Vorssaint/ForkFeatures/VolumeFeedback/ForkHardwareVolumeKeys.swift",
+                        "enum ForkHardwareVolumeKeys {")
+          + "final class Service: State {\n"
           + declaration("Sources/Vorssaint/Services/Audio/PreciseVolumeRollerService.swift",
                         "    private func routeNotchVolume(").replace("private func", "func", 1)
           + declaration("Sources/Vorssaint/Services/Audio/PreciseVolumeRollerService.swift",
@@ -2160,7 +2165,7 @@ def main():
                      + '        default: preconditionFailure("Only music is measured by this fixture")\n'
                      + "        }\n    }\n#sourceLocation()\n")
     write("NotchHover.swift", "import AppKit\n"
-          + declaration("Sources/Vorssaint/UI/Notch/NotchMascotView.swift", "extension Notification.Name {")
+          + declaration("Sources/Vorssaint/ForkFeatures/IslandCompanion/NotchMascotView.swift", "extension Notification.Name {")
           + "extension NotchHoverTests {\nfinal class Service: State {\n"
           + declaration(notch, "    func show(_ incoming:").replace("NotchSupport.routes(incoming.event)", "true")
             .replace("    func", "    @discardableResult\n    func", 1)

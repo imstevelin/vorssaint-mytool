@@ -11,7 +11,7 @@ enum DefaultsKey {
 }
 enum AppFeature {
     struct Feature { let isAvailable = true }
-    static let windowLayout = Feature()
+    static let windowMemory = Feature()
 }
 final class SessionActivity {
     static let shared = SessionActivity()

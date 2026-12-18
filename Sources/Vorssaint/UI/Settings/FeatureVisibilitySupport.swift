@@ -23,7 +23,7 @@ enum SettingsSectionAnchor: String, CaseIterable, Hashable {
     case keepAwake
     case brightness
     case extraBrightness
-    case bluetoothSleep
+    case bluetoothSleep, workstation, displayHiDPI
     case scrollDirection
     case scrollZoom
     case focusFollowsMouse
@@ -58,18 +58,18 @@ enum SettingsSectionAnchor: String, CaseIterable, Hashable {
     case wallpaper
     case scratchpad
     case cleaningMode
-    case soundOutputSwitcher
+    case soundOutputSwitcher, bluetoothAudioRecovery
     case keyboardBrightnessShortcuts
     case fanControl
     case monitorAlerts
-    case windowMaximizer
+    case windowMaximizer, windowMemory
 
     var page: SettingsPage {
         switch self {
         case .panelConfiguration, .mixer, .audioPriority, .musicBlocking,
-             .soundOutputSwitcher:
+             .soundOutputSwitcher, .bluetoothAudioRecovery:
             return .general
-        case .keepAwake, .brightness, .extraBrightness, .bluetoothSleep: return .energy
+        case .keepAwake, .brightness, .extraBrightness, .bluetoothSleep, .workstation, .displayHiDPI: return .energy
         case .scrollDirection, .scrollZoom, .focusFollowsMouse, .smoothScroll, .linearScroll, .scrollSpeed, .mouseAcceleration, .mouseNavigation, .mouseButtonShortcuts,
              .middleClick, .mouseClickDebounce:
             return .mouse
@@ -84,7 +84,7 @@ enum SettingsSectionAnchor: String, CaseIterable, Hashable {
             return .screenshot
         case .keyboardBrightnessShortcuts: return .shortcuts
         case .fanControl, .monitorAlerts: return .monitor
-        case .windowMaximizer: return .windowLayout
+        case .windowMaximizer, .windowMemory: return .windowLayout
         }
     }
 }
@@ -333,6 +333,7 @@ extension AppFeature {
         case .windowMaximizer:
             return FeatureSettingsDestination(.windowLayout, sectionAnchor: .windowMaximizer)
         case .windowLayout: return FeatureSettingsDestination(.windowLayout)
+        case .windowMemory: return FeatureSettingsDestination(.windowLayout, sectionAnchor: .windowMemory)
         case .autoQuit: return FeatureSettingsDestination(.autoQuit)
         case .quitWindowProtection: return FeatureSettingsDestination(.quitProtection)
 
@@ -378,6 +379,8 @@ extension AppFeature {
 
         case .mixer:
             return FeatureSettingsDestination(.general, sectionAnchor: .mixer)
+        case .bluetoothAudioRecovery:
+            return FeatureSettingsDestination(.general, sectionAnchor: .bluetoothAudioRecovery)
         case .soundOutputSwitcher:
             return FeatureSettingsDestination(.general, sectionAnchor: .soundOutputSwitcher)
         case .audioPriority:
@@ -393,6 +396,10 @@ extension AppFeature {
             return FeatureSettingsDestination(.energy, sectionAnchor: .brightness)
         case .extraBrightness:
             return FeatureSettingsDestination(.energy, sectionAnchor: .extraBrightness)
+        case .displayHiDPI:
+            return FeatureSettingsDestination(.energy, sectionAnchor: .displayHiDPI)
+        case .workstation:
+            return FeatureSettingsDestination(.energy, sectionAnchor: .workstation)
         case .bluetoothSleep:
             return FeatureSettingsDestination(.energy, sectionAnchor: .bluetoothSleep)
 
@@ -460,13 +467,13 @@ enum FeatureVisibilitySupport {
     /// always shows (General, Shortcuts, About and friends).
     static func features(for page: SettingsPage) -> [AppFeature] {
         switch page {
-        case .energy: return [.keepAwake, .brightness, .extraBrightness, .bluetoothSleep]
+        case .energy: return [.keepAwake, .brightness, .extraBrightness, .bluetoothSleep, .workstation, .displayHiDPI]
         case .monitor: return monitorFeatures
         case .mouse: return [.scrollInverter, .scrollHorizontal, .scrollZoom, .focusFollowsMouse, .smoothScroll, .linearScroll, .scrollSpeed, .mouseAcceleration, .mouseNavigation, .mouseButtonShortcuts,
                              .middleClick, .mouseClickDebounce]
         case .switcher: return [.switcher]
         case .dock: return [.dockPreview, .dockClick, .spacesOrder]
-        case .windowLayout: return [.windowLayout, .windowMaximizer]
+        case .windowLayout: return [.windowLayout, .windowMaximizer, .windowMemory]
         case .autoQuit: return [.autoQuit]
         case .quitProtection: return [.quitWindowProtection]
         case .clipboard: return [.clipboardHistory, .pastePlain, .finderCutPaste]

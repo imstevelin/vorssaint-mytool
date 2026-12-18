@@ -64,6 +64,7 @@ enum ReleaseChangeAliases {
         case .dockClick: return ["dock clicks", "dock click", "click the dock icon", "dock icon", "dock actions"]
         case .windowMaximizer: return ["maximize windows", "window maximizer", .exact("Maximize"),
             "green-button maximization", "green-button maximize"]
+        case .windowMemory: return ["display memory", "window memory"]
         case .windowLayout: return ["window layout", "window layouts", "snap areas", "edge snapping",
             "window snapping", "snap windows at screen edges", "window dragging", "move and resize by dragging",
             "maximize with margin", "window tools", "resizing windows by dragging"]
@@ -103,6 +104,7 @@ enum ReleaseChangeAliases {
             "disk image installation"]
         case .mixer: return ["volume mixer", "sound mixer", "mixer", "per-app audio output", "per-app output",
             "app's volume"]
+        case .bluetoothAudioRecovery: return ["Bluetooth speaker recovery", "Bluetooth audio repair"]
         case .soundOutputSwitcher: return ["output switcher", "sound output switcher"]
         case .audioPriority: return ["audio device priority"]
         case .micMute: return ["mute microphone", "mic mute", "microphone mute", "muting the microphone"]
@@ -113,6 +115,8 @@ enum ReleaseChangeAliases {
             "brightness shortcuts", "control displays", "display controls", "extra dimming", "closed-lid dimming",
             "brightness overlay", "brightness panel"]
         case .extraBrightness: return ["extra brightness", "xdr"]
+        case .displayHiDPI: return ["external display HiDPI", "virtual HiDPI", "native HiDPI"]
+        case .workstation: return ["Windows workstation switching", "Deskflow"]
         case .bluetoothSleep: return ["bluetooth on sleep", "bluetooth power", "bluetooth off during sleep"]
         case .quickLauncher: return ["quick panel", "quick launcher"]
         case .quickToggles: return ["quick toggles"]

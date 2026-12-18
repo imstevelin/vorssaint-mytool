@@ -340,7 +340,8 @@ enum SettingsDirectory {
                                        // so these follow the sidebar's order.
                                        featureKeywords: [
                                         (.musicBlock, [s.musicBlockTitle, s.musicBlockSection]),
-                                        (.mixer, [s.mixerSection, BluetoothAudioRecoveryStrings.localized(language).title]),
+                                        (.mixer, [s.mixerSection]),
+                                        (.bluetoothAudioRecovery, [BluetoothAudioRecoveryStrings.localized(language).title]),
                                         (.soundOutputSwitcher, [s.soundOutputSwitcherTitle]),
                                         (.audioPriority, [s.audioPrioritySection]),
                                         (.keepAwake, [s.globalHotkeySection, s.hotkeyToggle]),
@@ -372,6 +373,8 @@ enum SettingsDirectory {
                                         (.brightness, [brightness.pageTitle, brightness.enable]),
                                         (.extraBrightness, [s.extraBrightnessName]),
                                         (.bluetoothSleep, [bluetooth.pageTitle]),
+                                        (.workstation, [workstation.title]),
+                                        (.displayHiDPI, [DisplayHiDPIStrings.localized(language).title, "HiDPI"]),
                                        ], terms: [
                                         .init([s.dimScreenOnLidCloseTitle], feature: .keepAwake,
                                               when: state.on(DefaultsKey.clamshellPreferred)),
@@ -384,7 +387,7 @@ enum SettingsDirectory {
                                         .init([brightness.volumeKeysToggle], feature: .brightness,
                                               when: state.on(DefaultsKey.brightnessControlEnabled) && state.on(DefaultsKey.displayVolumeEnabled)),
                                         .init([workstation.title, workstation.deskflowServer, workstation.macInput, workstation.windowsInput],
-                                              feature: .brightness, when: state.on(DefaultsKey.brightnessControlEnabled)),
+                                              feature: .workstation, when: state.on(DefaultsKey.brightnessControlEnabled)),
                                         .init([brightness.speakersStep, brightness.speakersMinimum, brightness.speakersMaximum],
                                               feature: .brightness, when: state.on(DefaultsKey.brightnessControlEnabled)
                                                 && state.on(DefaultsKey.displayVolumeEnabled) && state.on(DefaultsKey.displayVolumeKeysEnabled)),
@@ -493,9 +496,10 @@ enum SettingsDirectory {
                                                          WindowEdgeSnapRestoreStrings.localized(language).title,
                                                          FeatureStrings.windowLayout(language).gestureEnable,
                                                          FeatureStrings.windowLayout(language).gestureResize,
-                                                         DisplayWindowMemoryStrings.localized(language).rememberSize,
-                                                         DisplayWindowMemoryStrings.localized(language).restoreLayout,
                                                          FeatureStrings.windowLayoutIgnoredApps(language).listTitle]),
+                                        (.windowMemory, [DisplayWindowMemoryStrings.localized(language).section,
+                                                         DisplayWindowMemoryStrings.localized(language).rememberSize,
+                                                         DisplayWindowMemoryStrings.localized(language).restoreLayout]),
                                         (.windowMaximizer,
                                          [s.windowMaximizeName,
                                           FeatureStrings.windowMaximizerExclusions(language).listTitle]),

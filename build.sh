@@ -310,8 +310,8 @@ if (( TEST )); then
         Sources/Vorssaint/Core/NotchFilesStrings.swift
         Sources/Vorssaint/Core/NotchWatchStrings.swift
         Sources/Vorssaint/Services/Notch/NotchWatchSupport.swift
-        Sources/Vorssaint/Core/NotchMascotStrings.swift
-        Sources/Vorssaint/Services/Notch/NotchMascotSupport.swift
+        Sources/Vorssaint/ForkFeatures/IslandCompanion/NotchMascotStrings.swift
+        Sources/Vorssaint/ForkFeatures/IslandCompanion/NotchMascotSupport.swift
         Sources/Vorssaint/Services/CommandBar/CommandBarDropletMotion.swift
         Sources/Vorssaint/Services/Notch/NotchFileToolsSupport.swift
         Sources/Vorssaint/Services/Notch/NotchDownloadSupport.swift
@@ -383,6 +383,7 @@ if (( TEST )); then
         Sources/Vorssaint/Core/SnippetStrings.swift
         Sources/Vorssaint/Core/AlertSoundStrings.swift
         Sources/Vorssaint/Core/BrightnessStrings.swift
+        Sources/Vorssaint/ForkFeatures/Workstation/WorkstationStrings.swift
         Sources/Vorssaint/Core/MediaImageStrings.swift
         Sources/Vorssaint/Core/QuickToggleStrings.swift
         Sources/Vorssaint/Core/ScreenshotStrings.swift
@@ -411,7 +412,7 @@ if (( TEST )); then
         Sources/Vorssaint/Core/CPUCoreStrings.swift
         Sources/Vorssaint/Core/MonitorLayoutStrings.swift
         Sources/Vorssaint/Core/KeepAwakeStrings.swift
-        Sources/Vorssaint/Core/BluetoothSleepStrings.swift
+        Sources/Vorssaint/ForkFeatures/BluetoothRepair/BluetoothSleepStrings.swift
         Sources/Vorssaint/Core/PermissionGuideStrings.swift
         Sources/Vorssaint/Core/FanControlStrings.swift
         Sources/Vorssaint/Core/ConnectedDevicesStrings.swift
@@ -444,7 +445,7 @@ if (( TEST )); then
         Sources/Vorssaint/Services/Recorder/RecorderTakeStore.swift
         Sources/Vorssaint/Services/Recorder/RecorderPresetImageStore.swift
         Sources/Vorssaint/Services/Recorder/RecorderMotion.swift
-        Sources/Vorssaint/Services/Recorder/RecorderPointerSpool.swift
+        Sources/Vorssaint/ForkFeatures/Recorder/RecorderPointerSpool.swift
         Sources/Vorssaint/Services/Recorder/RecorderPointerTrack.swift
         Sources/Vorssaint/Services/Recorder/RecorderTypingTrack.swift
         Sources/Vorssaint/Services/Recorder/RecorderTimeline.swift
@@ -474,7 +475,7 @@ if (( TEST )); then
         Sources/Vorssaint/Services/Audio/AirPlayRouteManager.swift
         Sources/Vorssaint/Services/Audio/MixerRoutingSupport.swift
         Sources/Vorssaint/Services/Audio/MusicLaunchSupport.swift
-        Sources/Vorssaint/Services/Bluetooth/BluetoothSleepSupport.swift
+        Sources/Vorssaint/ForkFeatures/BluetoothRepair/BluetoothSleepSupport.swift
         Sources/Vorssaint/UI/MenuPanel/MixerPercentNativeTextField.swift
         Sources/Vorssaint/UI/MenuPanel/MixerAppDragSource.swift
         Sources/Vorssaint/Services/Audio/BoostLimiter.swift
@@ -594,7 +595,8 @@ if (( TEST )); then
         Sources/Vorssaint/Services/Switcher/WindowServerCaptureQueue.swift
         Sources/Vorssaint/Services/Switcher/SwitcherSupport.swift
         Sources/Vorssaint/Services/Switcher/SwitcherExclusiveFullscreenWatch.swift
-        Sources/Vorssaint/Services/Display/DisplayHardwareSupport.swift
+        Sources/Vorssaint/ForkFeatures/DisplayControl/DisplayHardwareSupport.swift
+        Sources/Vorssaint/ForkFeatures/DisplayControl/DisplayHiDPIAvailability.swift
         Sources/Vorssaint/Services/Switcher/SpaceHopSupport.swift
         Sources/Vorssaint/Services/Switcher/WindowUseOrder.swift
         Sources/Vorssaint/Services/Switcher/SwitcherFocusBurst.swift
@@ -625,11 +627,11 @@ if (( TEST )); then
         Sources/Vorssaint/Services/WindowLayout/WindowLayoutSupport.swift
         Sources/Vorssaint/Services/Switcher/AXWindowResolver.swift
         Sources/Vorssaint/Services/Switcher/SpaceWindowBridge.swift
-        Sources/Vorssaint/Services/WindowLayout/DisplayWindowAXCache.swift
-        Sources/Vorssaint/Services/WindowServerSnapshot.swift
-        Sources/Vorssaint/Services/WindowLayout/DisplayWindowProfileStore.swift
-        Sources/Vorssaint/Services/WindowLayout/DisplayWindowMemorySupport.swift
-        Sources/Vorssaint/Core/DisplayWindowMemoryStrings.swift
+        Sources/Vorssaint/ForkFeatures/WindowMemory/DisplayWindowAXCache.swift
+        Sources/Vorssaint/ForkFeatures/WindowMemory/WindowServerSnapshot.swift
+        Sources/Vorssaint/ForkFeatures/WindowMemory/DisplayWindowProfileStore.swift
+        Sources/Vorssaint/ForkFeatures/WindowMemory/DisplayWindowMemorySupport.swift
+        Sources/Vorssaint/ForkFeatures/WindowMemory/DisplayWindowMemoryStrings.swift
         Sources/Vorssaint/Services/WindowLayout/WindowStageManagerSupport.swift
         Sources/Vorssaint/Core/WindowStageManagerStrings.swift
         Sources/Vorssaint/Core/WindowEdgeSnapRestoreStrings.swift
@@ -642,7 +644,7 @@ if (( TEST )); then
         Sources/Vorssaint/Services/CleaningMode/CleaningMouseReleaseGate.swift
         Sources/Vorssaint/Services/Display/ExtraBrightnessSupport.swift
         Sources/Vorssaint/Services/Display/BrightnessSupport.swift
-        Sources/Vorssaint/Services/Display/DisplayKeyRoutingSupport.swift
+        Sources/Vorssaint/ForkFeatures/DisplayControl/DisplayKeyRoutingSupport.swift
         Sources/Vorssaint/Services/Display/MonitorVolumeKeySettings.swift
         Sources/Vorssaint/Services/Display/LidDimmingSupport.swift
         Sources/Vorssaint/Services/Cleaner/CleanerSupport.swift

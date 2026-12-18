@@ -103,7 +103,7 @@ final class VirtualHiDPIService: ObservableObject {
     }
     var hasPendingRecovery: Bool { baseline != nil && sessions.isEmpty && switching == nil }
     private var observers: [NSObjectProtocol] = []
-    private let profilesKey = "virtualHiDPIProfilesLocalV1"
+    private let profilesKey = DisplayHiDPIAvailability.profilesKey
 
     private init() {
         observers.append(NotificationCenter.default.addObserver(
@@ -209,6 +209,20 @@ final class VirtualHiDPIService: ObservableObject {
 
     func enable(_ id: CGDirectDisplayID, profile: Profile, preferNative: Bool = true,
                 automaticallyConfirm: Bool = false, preservePhysicalRate: Bool = false) {
+        guard DisplayHiDPIAvailability.isActive else { return }
+        beginActivation(id, profile: profile, preferNative: preferNative,
+                        automaticallyConfirm: automaticallyConfirm, preservePhysicalRate: preservePhysicalRate)
+    }
+
+    #if VORSSAINT_DEVELOPMENT
+    func enableForValidation(_ id: CGDirectDisplayID, profile: Profile) {
+        beginActivation(id, profile: profile, preferNative: false,
+                        automaticallyConfirm: false, preservePhysicalRate: false)
+    }
+    #endif
+
+    private func beginActivation(_ id: CGDirectDisplayID, profile: Profile, preferNative: Bool,
+                                 automaticallyConfirm: Bool, preservePhysicalRate: Bool) {
         var profile = profile
         // Resolve on the user action, not in a SwiftUI body. The asynchronous
         // brightness scan may not have populated the physical-rate cache yet.
@@ -626,6 +640,7 @@ final class VirtualHiDPIService: ObservableObject {
     }
 
     private func topologyChanged() {
+        guard DisplayHiDPIAvailability.isActive || !sessions.isEmpty || baseline != nil else { return }
         guard switching == nil, confirmationDisplay == nil else { return }
         let online = Set(DisplayRecoverySnapshot.onlineIDs())
         let physicalUUIDs = Set(online.filter { !Self.isOwnedDisplay($0) }.compactMap(DisplayRecoverySnapshot.uuid))
@@ -652,16 +667,14 @@ final class VirtualHiDPIService: ObservableObject {
     }
 
     func syncWithPreferences() {
-        let wanted = AppFeature.brightness.isAvailable
-            && UserDefaults.standard.bool(forKey: DefaultsKey.brightnessControlEnabled)
-        if wanted { scheduleSavedProfiles() }
+        if DisplayHiDPIAvailability.isActive { scheduleSavedProfiles() }
         else { autoAttempted.removeAll(); stopAll() }
     }
 
     private func scheduleSavedProfiles() {
         // Coalesce notifications without restarting the timer. The bounded
         // readiness gate below samples actual mode/ICC stability before apply.
-        guard resumeWork == nil, !savedProfiles().isEmpty else { return }
+        guard DisplayHiDPIAvailability.isActive, resumeWork == nil, !savedProfiles().isEmpty else { return }
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.resumeWork = nil
@@ -673,8 +686,7 @@ final class VirtualHiDPIService: ObservableObject {
 
     private func resumeSavedProfiles() {
         guard switching == nil, confirmationDisplay == nil,
-              AppFeature.brightness.isAvailable,
-              UserDefaults.standard.bool(forKey: DefaultsKey.brightnessControlEnabled) else { return }
+              DisplayHiDPIAvailability.isActive else { return }
         let saved = savedProfiles()
         retiringHosts.removeAll { !$0.isRunning }
         var pending = false

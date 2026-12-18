@@ -43,7 +43,7 @@ dispatchMain()
 """.replace("SERVER_PIN", SERVER.hex()).replace("CLIENT_PIN", CLIENT.hex()),
             encoding="utf-8",
         )
-        source = ROOT / "Sources/Vorssaint/Services/Display/WorkstationPairingCode.swift"
+        source = ROOT / "Sources/Vorssaint/ForkFeatures/Workstation/WorkstationPairingCode.swift"
         subprocess.run(["swiftc", str(source), str(fixture), "-o", str(executable)], check=True, timeout=90)
         process = subprocess.Popen([str(executable)], stdout=subprocess.PIPE, text=True)
         try:

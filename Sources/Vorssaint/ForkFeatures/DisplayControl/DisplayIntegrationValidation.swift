@@ -75,7 +75,7 @@ enum DisplayIntegrationValidation {
         let fullSize = CommandLine.arguments.contains("--verify-display-2560")
         let profile = VirtualHiDPIService.Profile(width: fullSize ? 2560 : 1920,
                                                   height: fullSize ? 1440 : 1080, rate: 60)
-        hiDPI.enable(id, profile: profile, preferNative: false)
+        hiDPI.enableForValidation(id, profile: profile)
         for _ in 0..<120 {
             if hiDPI.confirmationDisplay == id || hiDPI.failure != nil { break }
             try? await Task.sleep(nanoseconds: 100_000_000)
@@ -97,7 +97,7 @@ enum DisplayIntegrationValidation {
             // Intentionally do not confirm: independent helper must roll back.
             try? await Task.sleep(nanoseconds: 18_000_000_000)
             record("timeoutRollback", ["sessions": hiDPI.sessions.count, "baselineMatches": snapshotMatches(baseline)])
-            hiDPI.enable(id, profile: profile, preferNative: false)
+            hiDPI.enableForValidation(id, profile: profile)
             for _ in 0..<120 {
                 if hiDPI.confirmationDisplay == id || hiDPI.failure != nil { break }
                 try? await Task.sleep(nanoseconds: 100_000_000)

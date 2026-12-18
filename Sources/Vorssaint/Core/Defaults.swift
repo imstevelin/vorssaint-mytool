@@ -2161,6 +2161,7 @@ enum Defaults {
         migrateSwitcherPreviewExcludedApps(in: defaults)
         migrateNotchWatchAvailability(in: defaults)
         defaults.register(defaults: registeredDefaults)
+        migrateForkFeatureInstalls(in: defaults)
         defaults.register(defaults: AppFeature.availabilityDefaults)
         activateBetaChannelIfRunningBeta(in: defaults)
         installCompanionForBetaCommandBar(in: defaults)
@@ -2196,6 +2197,28 @@ enum Defaults {
         defaults.set(true, forKey: DefaultsKey.brightnessOSDEnabled)
         defaults.set(true, forKey: AppFeature.brightness.availabilityKey)
         defaults.set(true, forKey: key)
+    }
+
+    static func migrateForkFeatureInstalls(in defaults: UserDefaults) {
+        if defaults.object(forKey: AppFeature.displayHiDPI.availabilityKey) == nil,
+           defaults.object(forKey: AppFeature.brightness.availabilityKey) as? Bool != false,
+           DisplayHiDPIAvailability.hasLegacyProfile(in: defaults) {
+            defaults.set(true, forKey: AppFeature.displayHiDPI.availabilityKey)
+        }
+        if defaults.object(forKey: AppFeature.bluetoothAudioRecovery.availabilityKey) == nil,
+           defaults.object(forKey: AppFeature.soundOutputSwitcher.availabilityKey) as? Bool != false,
+           defaults.bool(forKey: DefaultsKey.bluetoothAudioRecoveryEnabled) {
+            defaults.set(true, forKey: AppFeature.bluetoothAudioRecovery.availabilityKey)
+        }
+        if defaults.object(forKey: AppFeature.workstation.availabilityKey) == nil,
+           defaults.bool(forKey: DefaultsKey.workstationEnabled) {
+            defaults.set(true, forKey: AppFeature.workstation.availabilityKey)
+        }
+        if defaults.object(forKey: AppFeature.windowMemory.availabilityKey) == nil,
+           defaults.object(forKey: AppFeature.windowLayout.availabilityKey) as? Bool != false,
+           AppFeature.windowMemory.enabledKeys.contains(where: { defaults.bool(forKey: $0) }) {
+            defaults.set(true, forKey: AppFeature.windowMemory.availabilityKey)
+        }
     }
 
     /// Start text filtering off for existing installations as well. A distinct

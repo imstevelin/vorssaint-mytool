@@ -14,8 +14,8 @@ import uuid
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / 'Tests/Fixtures/WindowOpeningLatency'
-SERVICE = 'Sources/Vorssaint/Services/WindowLayout/DisplayWindowMemoryService.swift'
-OBSERVER = 'Sources/Vorssaint/Services/WindowLayout/DisplayWindowAXCache.swift'
+SERVICE = 'Sources/Vorssaint/ForkFeatures/WindowMemory/DisplayWindowMemoryService.swift'
+OBSERVER = 'Sources/Vorssaint/ForkFeatures/WindowMemory/DisplayWindowAXCache.swift'
 
 
 def main():
@@ -27,7 +27,14 @@ def main():
     args = parser.parse_args()
     def source(path):
         if args.baseline:
-            return subprocess.check_output(['git', 'show', f'{args.baseline}:{path}'], cwd=ROOT, text=True)
+            relative = Path(path).name
+            candidates = [path, f'Sources/Vorssaint/Services/WindowLayout/{relative}']
+            for candidate in candidates:
+                location = f'{args.baseline}:{candidate}'
+                if subprocess.run(['git', 'cat-file', '-e', location], cwd=ROOT,
+                                  stderr=subprocess.DEVNULL).returncode == 0:
+                    return subprocess.check_output(['git', 'show', location], cwd=ROOT, text=True)
+            raise FileNotFoundError(f'{path} was not found at {args.baseline}')
         return (ROOT / path).read_text()
     with tempfile.TemporaryDirectory(prefix='window-opening-native-') as temp:
         temp = Path(temp)
@@ -70,8 +77,8 @@ def main():
             sdk = subprocess.check_output(['xcrun', '--sdk', 'macosx', '--show-sdk-path'], text=True).strip()
         sources = [temp / 'Service.swift', temp / 'Observer.swift', FIXTURES / 'Controller.swift']
         sources += [ROOT / p for p in [
-            'Sources/Vorssaint/Services/WindowLayout/DisplayWindowMemorySupport.swift',
-            'Sources/Vorssaint/Services/WindowLayout/DisplayWindowProfileStore.swift',
+            'Sources/Vorssaint/ForkFeatures/WindowMemory/DisplayWindowMemorySupport.swift',
+            'Sources/Vorssaint/ForkFeatures/WindowMemory/DisplayWindowProfileStore.swift',
             'Sources/Vorssaint/Services/Switcher/AXWindowResolver.swift',
             'Sources/Vorssaint/Services/EnhancedUserInterfaceSuspension.swift']]
         subprocess.run(['swiftc', '-parse-as-library', '-sdk', sdk, '-o', str(controller), *map(str, sources)], check=True)

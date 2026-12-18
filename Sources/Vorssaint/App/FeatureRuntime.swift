@@ -267,8 +267,8 @@ final class FeatureRuntime: ObservableObject {
             WindowUseTracker.shared.syncWithFeatures()
             WindowLayoutService.shared.syncWithPreferences()
             PointerDisplayService.shared.syncWithPreferences()
-            DisplayWindowMemoryService.shared.syncWithPreferences()
         },
+        .windowMemory: { DisplayWindowMemoryService.shared.syncWithPreferences() },
         .autoQuit: { AutoQuitService.shared.syncWithPreferences() },
         .spacesOrder: { SpacesOrderHold.shared.syncWithPreferences() },
         .scrollInverter: { ScrollInverter.shared.syncWithPreferences() },
@@ -321,8 +321,8 @@ final class FeatureRuntime: ObservableObject {
         .soundOutputSwitcher: {
             AppVolumeMixer.shared.syncWithPreferences()
             SoundOutputSwitcher.shared.syncWithPreferences()
-            BluetoothAudioRecoveryService.shared.syncWithPreferences()
         },
+        .bluetoothAudioRecovery: { BluetoothAudioRecoveryService.shared.syncWithPreferences() },
         .audioPriority: {
             // Priority owns no sibling CoreAudio listener stack. Keep the
             // shared system-device observers alive even when Volume mixer is
@@ -341,9 +341,12 @@ final class FeatureRuntime: ObservableObject {
         },
         .brightness: {
             BrightnessService.shared.syncWithPreferences()
-            if UserDefaults.standard.bool(forKey: DefaultsKey.workstationEnabled) {
-                WorkstationSwitchService.shared.syncWithPreferences()
-            }
+            if AppFeature.workstation.isAvailable { WorkstationSwitchService.syncIfEnabled() }
+        },
+        .workstation: { WorkstationSwitchService.syncIfEnabled() },
+        .displayHiDPI: {
+            VirtualHiDPIService.shared.syncWithPreferences()
+            NativeHiDPIService.shared.syncWithPreferences()
         },
         .extraBrightness: { ExtraBrightnessService.shared.syncWithPreferences() },
         .bluetoothSleep: { BluetoothSleepService.shared.syncWithPreferences() },

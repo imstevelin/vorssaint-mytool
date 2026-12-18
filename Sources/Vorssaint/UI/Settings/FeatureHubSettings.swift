@@ -1225,6 +1225,7 @@ extension AppFeature {
         case .dockPreview: return s.dockPreviewName
         case .dockClick: return hub.titleDockClick
         case .windowMaximizer: return s.windowMaximizeName
+        case .windowMemory: return DisplayWindowMemoryStrings.localized(language).section
         case .windowLayout: return FeatureStrings.windowLayout(language).title
         case .autoQuit: return s.autoQuitName
         case .spacesOrder: return s.spacesOrderName
@@ -1255,6 +1256,7 @@ extension AppFeature {
         case .diskImageInstaller:
             return FeatureStrings.diskImageInstaller(language).title
         case .mixer: return s.mixerSection
+        case .bluetoothAudioRecovery: return BluetoothAudioRecoveryStrings.localized(language).title
         case .soundOutputSwitcher: return s.soundOutputSwitcherTitle
         case .audioPriority: return hub.titleAudioPriority
         case .micMute: return s.micMuteName
@@ -1262,6 +1264,8 @@ extension AppFeature {
         case .keepAwake: return s.keepAwakeTitle
         case .brightness: return FeatureStrings.brightness(language).pageTitle
         case .extraBrightness: return s.extraBrightnessName
+        case .displayHiDPI: return DisplayHiDPIStrings.localized(language).title
+        case .workstation: return FeatureStrings.workstationSwitch(language).title
         case .bluetoothSleep: return FeatureStrings.bluetoothSleep(language).pageTitle
         case .quickLauncher: return s.launcherName
         case .quickToggles: return FeatureStrings.quickToggles(language).pageTitle
@@ -1313,6 +1317,7 @@ extension AppFeature {
         case .dockPreview: return hub.descDockPreview
         case .dockClick: return hub.descDockClick
         case .windowMaximizer: return hub.descWindowMaximizer
+        case .windowMemory: return DisplayWindowMemoryStrings.localized(L10n.shared.language).rememberSizeCaption
         case .windowLayout: return hub.descWindowLayout
         case .autoQuit: return hub.descAutoQuit
         case .spacesOrder: return L10n.shared.s.spacesOrderCaption
@@ -1342,6 +1347,7 @@ extension AppFeature {
         case .urlCleaner: return hub.descURLCleaner
         case .diskImageInstaller:
             return FeatureStrings.diskImageInstaller(L10n.shared.language).hubDescription
+        case .bluetoothAudioRecovery: return BluetoothAudioRecoveryStrings.localized(L10n.shared.language).summary
         case .mixer: return hub.descMixer
         case .soundOutputSwitcher: return hub.descSoundOutputSwitcher
         case .audioPriority: return hub.descAudioPriority
@@ -1350,6 +1356,8 @@ extension AppFeature {
         case .keepAwake: return hub.descKeepAwake
         case .brightness: return FeatureStrings.brightness(L10n.shared.language).hubDescription
         case .extraBrightness: return hub.descExtraBrightness
+        case .displayHiDPI: return DisplayHiDPIStrings.localized(L10n.shared.language).summary
+        case .workstation: return FeatureStrings.workstationSwitch(L10n.shared.language).description
         case .bluetoothSleep: return FeatureStrings.bluetoothSleep(L10n.shared.language).hubDescription
         case .quickLauncher: return hub.descQuickLauncher
         case .quickToggles: return FeatureStrings.quickToggles(L10n.shared.language).hubDescription

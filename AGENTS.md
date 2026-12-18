@@ -17,6 +17,7 @@
 | --- | --- |
 | `Sources/Vorssaint/App/` | AppDelegate、FeatureRuntime、選單列入口與生命週期 |
 | `Sources/Vorssaint/Core/` | FeatureCatalog、Defaults、AppInfo、共用模型與 Localizations |
+| `Sources/Vorssaint/ForkFeatures/` | fork 獨立功能與共用服務的客製實作。安裝入口與接點見 [客製模組](docs/FORK_FEATURE_MODULES.md) |
 | `Sources/Vorssaint/Services/` | 功能服務；按 Display、WindowLayout、Audio、Bluetooth、Notch、AgentUsage、Recorder 等範圍查找 |
 | `Sources/Vorssaint/UI/` | SwiftUI／AppKit 視圖、設定頁、島與工具面板 |
 | `Sources/DisplayRecovery*`、`Sources/VirtualDisplay*`、`Sources/NativeHiDPI*` | 顯示恢復、虛擬顯示 host／bridge、原生縮放覆寫與還原 helper |

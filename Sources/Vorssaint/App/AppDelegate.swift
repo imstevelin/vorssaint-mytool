@@ -385,7 +385,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if UserDefaults.standard.bool(forKey: DefaultsKey.workstationEnabled) {
             WorkstationSwitchService.shared.stop()
         }
-        if AppFeature.windowLayout.isAvailable { DisplayWindowMemoryService.shared.flush() }
+        if AppFeature.windowMemory.isAvailable { DisplayWindowMemoryService.shared.flush() }
         AgentUsageService.shared.flushProgressBeforeTermination()
         VirtualHiDPIService.shared.stopAll()
         InputSourceBorrow.restore()
