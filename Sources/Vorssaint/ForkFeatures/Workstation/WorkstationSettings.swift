@@ -3,6 +3,7 @@ import SwiftUI
 
 struct WorkstationSettings: View {
     @ObservedObject private var l10n = L10n.shared
+    @ObservedObject private var permissions = Permissions.shared
     @AppStorage(DefaultsKey.brightnessControlEnabled) private var brightnessEnabled = false
     @AppStorage(DefaultsKey.workstationEnabled) private var workstationEnabled = false
     @AppStorage(DefaultsKey.workstationDeskflowEnabled) private var workstationDeskflow = false
