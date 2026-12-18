@@ -22,11 +22,14 @@ enum DisplayWindowMemoryTests {
             && !exportKeys.contains(DefaultsKey.windowDisplayMemorySalt),
             "backups carry display-memory choices but no machine geometry or private title digest salt")
         for key in [DefaultsKey.windowRememberSizes, DefaultsKey.windowRestoreDisplayLayout] {
-            suite.expect(AppFeature.windowLayout.monitorsPermissionChanges(
+            suite.expect(AppFeature.windowMemory.monitorsPermissionChanges(
                 edgeSnapDisabledZones: "",
                 boolFor: { $0 == key }),
                 "an enabled display-memory option keeps Accessibility permission monitoring active")
         }
+        suite.expect(!AppFeature.windowMemory.monitorsPermissionChanges(
+            edgeSnapDisabledZones: "", boolFor: { _ in false }),
+            "inactive window memory does not request permission polling")
         let screen = CGRect(x: 0, y: 0, width: 1920, height: 1080)
         let visible = CGRect(x: 0, y: 24, width: 1920, height: 1000)
         let display = CGRect(x: 1920, y: 0, width: 1920, height: 1080)

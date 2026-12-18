@@ -73,6 +73,8 @@ extension AppFeature {
     func monitorsPermissionChanges(edgeSnapDisabledZones: String? = nil,
                                    boolFor: (String) -> Bool) -> Bool {
         switch self {
+        case .windowMemory:
+            return enabledKeys.contains(where: boolFor)
         case .windowLayout:
             return boolFor(DefaultsKey.windowLayoutShortcutsEnabled)
                 || boolFor(DefaultsKey.windowGestureEnabled)

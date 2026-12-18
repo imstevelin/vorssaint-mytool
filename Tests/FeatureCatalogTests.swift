@@ -608,7 +608,7 @@ enum FeatureCatalogTests {
                 && AppFeature.windowMemory.settingsDestination.hasValidSectionAnchor,
                "window memory has its own installation, permission and settings destination")
 
-        let migrationSuite = "fork-feature-install-" + UUID().uuidString
+        let migrationSuite = "vorss.tests.fork-feature-install." + UUID().uuidString
         if let prefs = UserDefaults(suiteName: migrationSuite) {
             defer { prefs.removePersistentDomain(forName: migrationSuite) }
             let registered = prefs.volatileDomain(forName: UserDefaults.registrationDomain)
