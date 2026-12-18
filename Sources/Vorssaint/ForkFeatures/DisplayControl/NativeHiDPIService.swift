@@ -13,7 +13,7 @@ final class NativeHiDPIService: ObservableObject {
     @Published private(set) var message: String?
     @Published private(set) var pendingDisplays: [CGDirectDisplayID: String] = [:]
     private var requests: [String: NativeHiDPIActivation] = [:]
-    private let requestsKey = "nativeHiDPIActivationRequestsLocalV1"
+    private let requestsKey = DisplayHiDPIAvailability.requestsKey
     private var observers: [NSObjectProtocol] = []
     private var idleObserver: AnyCancellable?
     private var readiness: [String: VirtualHiDPIService.ReconnectGate] = [:]
@@ -41,12 +41,13 @@ final class NativeHiDPIService: ObservableObject {
         if let data = try? JSONEncoder().encode(requests) { UserDefaults.standard.set(data, forKey: requestsKey) }
     }
     func syncWithPreferences() {
+        guard DisplayHiDPIAvailability.isActive else { suspend(); return }
         suspended = false
         resumePending()
     }
     func suspend() {
         suspended = true
-        if !AppFeature.brightness.isAvailable || !UserDefaults.standard.bool(forKey: DefaultsKey.brightnessControlEnabled) {
+        if !DisplayHiDPIAvailability.isActive, !requests.isEmpty {
             requests.removeAll(); pendingDisplays.removeAll(); readiness.removeAll(); save()
         }
     }
@@ -64,7 +65,7 @@ final class NativeHiDPIService: ObservableObject {
                   preservePhysicalRate: Bool, panel: NativeHiDPIOverride.PanelSize? = nil,
                   useAvailableDefault: Bool = false) {
         let hidpi = VirtualHiDPIService.shared
-        guard !busy, hidpi.switching == nil, hidpi.confirmationDisplay == nil,
+        guard DisplayHiDPIAvailability.isActive, !busy, hidpi.switching == nil, hidpi.confirmationDisplay == nil,
               hidpi.sessions[id] == nil, CGDisplayIsBuiltin(id) == 0,
               CGDisplayIsOnline(id) != 0, CGDisplayIsInMirrorSet(id) == 0,
               let uuid = DisplayRecoverySnapshot.uuid(id) else { return }
@@ -94,8 +95,7 @@ final class NativeHiDPIService: ObservableObject {
         guard !busy,
               VirtualHiDPIService.shared.switching == nil,
               VirtualHiDPIService.shared.confirmationDisplay == nil else { return }
-        guard AppFeature.brightness.isAvailable,
-              UserDefaults.standard.bool(forKey: DefaultsKey.brightnessControlEnabled) else {
+        guard DisplayHiDPIAvailability.isActive else {
             requests.removeAll(); pendingDisplays.removeAll(); readiness.removeAll(); save(); return
         }
         for request in requests.values where !visited.contains(request.uuid) {
@@ -126,8 +126,7 @@ final class NativeHiDPIService: ObservableObject {
                       DisplayRecoverySnapshot.uuid(id) == request.uuid else {
                     self.resumePending(excluding: visited.union([request.uuid])); return
                 }
-                guard AppFeature.brightness.isAvailable,
-                      UserDefaults.standard.bool(forKey: DefaultsKey.brightnessControlEnabled) else {
+                guard DisplayHiDPIAvailability.isActive else {
                     self.remove(request.uuid); self.message = nil; return
                 }
                 guard CGDisplayIsOnline(id) != 0, CGDisplayIsBuiltin(id) == 0,

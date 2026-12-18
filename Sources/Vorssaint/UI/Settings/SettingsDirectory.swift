@@ -373,6 +373,7 @@ enum SettingsDirectory {
                                         (.extraBrightness, [s.extraBrightnessName]),
                                         (.bluetoothSleep, [bluetooth.pageTitle]),
                                         (.workstation, [workstation.title]),
+                                        (.displayHiDPI, [DisplayHiDPIStrings.localized(language).title, "HiDPI"]),
                                        ], terms: [
                                         .init([s.dimScreenOnLidCloseTitle], feature: .keepAwake,
                                               when: state.on(DefaultsKey.clamshellPreferred)),

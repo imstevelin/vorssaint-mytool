@@ -63,6 +63,10 @@ struct EnergySettings: View {
                     extraBrightnessCard
                         .settingsSectionAnchor(.extraBrightness, cornerRadius: 16)
                 }
+                if (focus == nil || focus == .displayHiDPI), AppFeature.displayHiDPI.isAvailable {
+                    DisplayHiDPISettings()
+                        .settingsSectionAnchor(.displayHiDPI, cornerRadius: 16)
+                }
                 if (focus == nil || focus == .workstation), AppFeature.workstation.isAvailable {
                     WorkstationSettings()
                         .settingsSectionAnchor(.workstation, cornerRadius: 16)
@@ -97,7 +101,7 @@ struct EnergySettings: View {
         if focus == nil || focus == .extraBrightness {
             ExtraBrightnessService.shared.syncWithPreferences()
         }
-        if focus == nil || focus == .brightness {
+        if focus == nil || focus == .brightness || focus == .displayHiDPI {
             // Displays may have changed since launch (docked, clamshell).
             BrightnessService.shared.refresh()
         }
@@ -108,6 +112,7 @@ struct EnergySettings: View {
         case .keepAwake: return l10n.s.keepAwakeTitle
         case .brightness: return FeatureStrings.brightness(l10n.language).pageTitle
         case .extraBrightness: return l10n.s.extraBrightnessName
+        case .displayHiDPI: return DisplayHiDPIStrings.localized(l10n.language).title
         case .workstation: return FeatureStrings.workstationSwitch(l10n.language).title
         case .bluetoothSleep: return FeatureStrings.bluetoothSleep(l10n.language).pageTitle
         default: return l10n.s.tabEnergy
@@ -119,6 +124,7 @@ struct EnergySettings: View {
         case .keepAwake: return FeatureStrings.hub(l10n.language).descKeepAwake
         case .brightness: return FeatureStrings.brightness(l10n.language).hubDescription
         case .extraBrightness: return FeatureStrings.hub(l10n.language).descExtraBrightness
+        case .displayHiDPI: return DisplayHiDPIStrings.localized(l10n.language).summary
         case .workstation: return FeatureStrings.workstationSwitch(l10n.language).description
         case .bluetoothSleep: return FeatureStrings.bluetoothSleep(l10n.language).hubDescription
         default: return FeatureStrings.settingsPages(l10n.language).energyDescription

@@ -418,7 +418,7 @@ enum FeatureCatalogTests {
 
         // MARK: Features hub catalog
 
-        suite.expect(AppFeature.allCases.count == 83, "feature catalog has 83 features")
+        suite.expect(AppFeature.allCases.count == 84, "feature catalog has 84 features")
         suite.expect(Set(AppFeature.allCases.map(\.rawValue)).count == AppFeature.allCases.count,
                "feature ids are unique")
         suite.expect(AppFeature.allCases.map(\.rawValue) == [
@@ -428,7 +428,7 @@ enum FeatureCatalogTests {
             "clipboardHistory", "pastePlain", "finderCutPaste", "finderRename", "finderNewFile", "shelf", "urlCleaner",
             "diskImageInstaller",
             "mixer", "soundOutputSwitcher", "audioPriority", "micMute", "musicBlock",
-            "keepAwake", "brightness", "extraBrightness", "bluetoothSleep", "workstation",
+            "keepAwake", "brightness", "extraBrightness", "bluetoothSleep", "workstation", "displayHiDPI",
             "quickLauncher", "quickToggles", "quitApps", "colorPicker", "screenOCR", "cleaningMode", "mediaTools",
             "cleaner", "uninstaller", "homebrew", "appUpdates", "screenshot", "cameraPreview",
             "radialMenu", "scratchpad", "commandBar", "screenRecorder", "wallpaper", "killProcess", "portManager", "notch", "notchCalendar", "notchNotifications", "notchGestures", "notchTimer", "notchAccessories", "notchLyrics", "notchQueue", "notchLiveEqualizer", "notchDownloads", "notchAgents", "notchWatch", "notchMascot",
@@ -616,16 +616,20 @@ enum FeatureCatalogTests {
             prefs.removeVolatileDomain(forName: UserDefaults.registrationDomain)
             prefs.set(true, forKey: DefaultsKey.workstationEnabled)
             prefs.set(true, forKey: DefaultsKey.windowRememberSizes)
+            prefs.set(Data(#"{"display-id": {"width": 1920}}"#.utf8), forKey: DisplayHiDPIAvailability.profilesKey)
             Defaults.migrateForkFeatureInstalls(in: prefs)
-            suite.expect(AppFeature.workstation.isAvailable(in: prefs)
+            suite.expect(AppFeature.displayHiDPI.isAvailable(in: prefs)
+                         && AppFeature.workstation.isAvailable(in: prefs)
                          && AppFeature.windowMemory.isAvailable(in: prefs)
                          && !prefs.bool(forKey: DefaultsKey.windowRestoreDisplayLayout),
-                         "upgrade installs the two already active features without changing their saved options")
+                         "upgrade installs the already active features without changing their saved options")
             prefs.set(false, forKey: AppFeature.workstation.availabilityKey)
             prefs.set(false, forKey: AppFeature.windowMemory.availabilityKey)
+            prefs.set(false, forKey: AppFeature.displayHiDPI.availabilityKey)
             Defaults.migrateForkFeatureInstalls(in: prefs)
             suite.expect(!AppFeature.workstation.isAvailable(in: prefs)
-                         && !AppFeature.windowMemory.isAvailable(in: prefs),
+                         && !AppFeature.windowMemory.isAvailable(in: prefs)
+                         && !AppFeature.displayHiDPI.isAvailable(in: prefs),
                          "migrations respect explicit feature removal")
         } else {
             suite.expect(false, "can create isolated fork migration defaults")
@@ -2419,7 +2423,7 @@ enum FeatureCatalogTests {
                "the mouse page hides only with all eight mouse features off")
         suite.expect(!pageVisible(.energy, available: allFeatures.subtracting([.keepAwake, .brightness,
                                                                          .extraBrightness,
-                                                                         .bluetoothSleep, .workstation])),
+                                                                         .bluetoothSleep, .workstation, .displayHiDPI])),
                "energy hides when all its features are off")
         suite.expect(pageVisible(.energy, available: [.extraBrightness]), "XDR alone keeps the energy page")
         suite.expect(pageVisible(.energy, available: [.brightness]),

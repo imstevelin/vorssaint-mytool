@@ -1263,6 +1263,7 @@ extension AppFeature {
         case .keepAwake: return s.keepAwakeTitle
         case .brightness: return FeatureStrings.brightness(language).pageTitle
         case .extraBrightness: return s.extraBrightnessName
+        case .displayHiDPI: return DisplayHiDPIStrings.localized(language).title
         case .workstation: return FeatureStrings.workstationSwitch(language).title
         case .bluetoothSleep: return FeatureStrings.bluetoothSleep(language).pageTitle
         case .quickLauncher: return s.launcherName
@@ -1353,6 +1354,7 @@ extension AppFeature {
         case .keepAwake: return hub.descKeepAwake
         case .brightness: return FeatureStrings.brightness(L10n.shared.language).hubDescription
         case .extraBrightness: return hub.descExtraBrightness
+        case .displayHiDPI: return DisplayHiDPIStrings.localized(L10n.shared.language).summary
         case .workstation: return FeatureStrings.workstationSwitch(L10n.shared.language).description
         case .bluetoothSleep: return FeatureStrings.bluetoothSleep(L10n.shared.language).hubDescription
         case .quickLauncher: return hub.descQuickLauncher

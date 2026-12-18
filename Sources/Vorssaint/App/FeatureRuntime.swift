@@ -344,6 +344,10 @@ final class FeatureRuntime: ObservableObject {
             if AppFeature.workstation.isAvailable { WorkstationSwitchService.syncIfEnabled() }
         },
         .workstation: { WorkstationSwitchService.syncIfEnabled() },
+        .displayHiDPI: {
+            VirtualHiDPIService.shared.syncWithPreferences()
+            NativeHiDPIService.shared.syncWithPreferences()
+        },
         .extraBrightness: { ExtraBrightnessService.shared.syncWithPreferences() },
         .bluetoothSleep: { BluetoothSleepService.shared.syncWithPreferences() },
         .quickLauncher: { QuickLauncherService.shared.syncWithPreferences() },

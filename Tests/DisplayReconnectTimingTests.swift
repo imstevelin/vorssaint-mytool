@@ -18,6 +18,7 @@ enum DisplayReconnectTimingTests {
         func drain() { while !jobs.isEmpty { jobs.removeFirst()() } }
     }
     enum DispatchQueue { static let main = Queue() }
+    enum DisplayHiDPIAvailability { static var isActive = true }
     class ResumeState {
         var resumeWork: DispatchWorkItem?
         var saved: [String: Int] = ["monitor": 1]
@@ -47,6 +48,10 @@ enum DisplayReconnectTimingTests {
     static func run(_ suite: TestSuite) {
         DispatchQueue.main.jobs = []; DispatchQueue.main.delays = []
         let resume = ResumeService()
+        DisplayHiDPIAvailability.isActive = false
+        resume.scheduleSavedProfiles()
+        suite.expect(DispatchQueue.main.jobs.isEmpty, "an uninstalled HiDPI feature cannot schedule saved profiles")
+        DisplayHiDPIAvailability.isActive = true
         for _ in 0..<100 { resume.scheduleSavedProfiles() }
         suite.expect(DispatchQueue.main.jobs.count == 1,
                      "a topology notification burst keeps one fixed HiDPI resume instead of restarting its delay")

@@ -2199,10 +2199,8 @@ enum Defaults {
         defaults.set(true, forKey: key)
     }
 
-    /// Start text filtering off for existing installations as well. A distinct
-    /// key keeps older backups from re-enabling the previous on-by-default
-    /// heuristic, while preserving choices made after this update.
     static func migrateForkFeatureInstalls(in defaults: UserDefaults) {
+        DisplayHiDPIAvailability.migrateInstall(in: defaults)
         if defaults.object(forKey: AppFeature.workstation.availabilityKey) == nil,
            defaults.bool(forKey: DefaultsKey.workstationEnabled) {
             defaults.set(true, forKey: AppFeature.workstation.availabilityKey)
@@ -2214,6 +2212,9 @@ enum Defaults {
         }
     }
 
+    /// Start text filtering off for existing installations as well. A distinct
+    /// key keeps older backups from re-enabling the previous on-by-default
+    /// heuristic, while preserving choices made after this update.
     static func migrateClipboardSensitiveTextOptIn(in defaults: UserDefaults) {
         defaults.removeObject(forKey: "clipboardHistorySkipSensitive")
     }
