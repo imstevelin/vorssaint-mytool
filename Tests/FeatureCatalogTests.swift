@@ -418,7 +418,7 @@ enum FeatureCatalogTests {
 
         // MARK: Features hub catalog
 
-        suite.expect(AppFeature.allCases.count == 84, "feature catalog has 84 features")
+        suite.expect(AppFeature.allCases.count == 85, "feature catalog has 85 features")
         suite.expect(Set(AppFeature.allCases.map(\.rawValue)).count == AppFeature.allCases.count,
                "feature ids are unique")
         suite.expect(AppFeature.allCases.map(\.rawValue) == [
@@ -427,7 +427,7 @@ enum FeatureCatalogTests {
             "mouseClickDebounce", "keyboardDebounce", "textSnippets", "superKey", "quitWindowProtection",
             "clipboardHistory", "pastePlain", "finderCutPaste", "finderRename", "finderNewFile", "shelf", "urlCleaner",
             "diskImageInstaller",
-            "mixer", "soundOutputSwitcher", "audioPriority", "micMute", "musicBlock",
+            "mixer", "soundOutputSwitcher", "bluetoothAudioRecovery", "audioPriority", "micMute", "musicBlock",
             "keepAwake", "brightness", "extraBrightness", "bluetoothSleep", "workstation", "displayHiDPI",
             "quickLauncher", "quickToggles", "quitApps", "colorPicker", "screenOCR", "cleaningMode", "mediaTools",
             "cleaner", "uninstaller", "homebrew", "appUpdates", "screenshot", "cameraPreview",
@@ -615,10 +615,12 @@ enum FeatureCatalogTests {
             defer { prefs.setVolatileDomain(registered, forName: UserDefaults.registrationDomain) }
             prefs.removeVolatileDomain(forName: UserDefaults.registrationDomain)
             prefs.set(true, forKey: DefaultsKey.workstationEnabled)
+            prefs.set(true, forKey: DefaultsKey.bluetoothAudioRecoveryEnabled)
             prefs.set(true, forKey: DefaultsKey.windowRememberSizes)
             prefs.set(Data(#"{"display-id": {"width": 1920}}"#.utf8), forKey: DisplayHiDPIAvailability.profilesKey)
             Defaults.migrateForkFeatureInstalls(in: prefs)
-            suite.expect(AppFeature.displayHiDPI.isAvailable(in: prefs)
+            suite.expect(AppFeature.bluetoothAudioRecovery.isAvailable(in: prefs)
+                         && AppFeature.displayHiDPI.isAvailable(in: prefs)
                          && AppFeature.workstation.isAvailable(in: prefs)
                          && AppFeature.windowMemory.isAvailable(in: prefs)
                          && !prefs.bool(forKey: DefaultsKey.windowRestoreDisplayLayout),
@@ -626,10 +628,12 @@ enum FeatureCatalogTests {
             prefs.set(false, forKey: AppFeature.workstation.availabilityKey)
             prefs.set(false, forKey: AppFeature.windowMemory.availabilityKey)
             prefs.set(false, forKey: AppFeature.displayHiDPI.availabilityKey)
+            prefs.set(false, forKey: AppFeature.bluetoothAudioRecovery.availabilityKey)
             Defaults.migrateForkFeatureInstalls(in: prefs)
             suite.expect(!AppFeature.workstation.isAvailable(in: prefs)
                          && !AppFeature.windowMemory.isAvailable(in: prefs)
-                         && !AppFeature.displayHiDPI.isAvailable(in: prefs),
+                         && !AppFeature.displayHiDPI.isAvailable(in: prefs)
+                         && !AppFeature.bluetoothAudioRecovery.isAvailable(in: prefs),
                          "migrations respect explicit feature removal")
         } else {
             suite.expect(false, "can create isolated fork migration defaults")

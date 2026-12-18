@@ -225,10 +225,11 @@ extension BluetoothSleepStrings {
 /// Searchable title for the fork's selected-device recovery controls.
 struct BluetoothAudioRecoveryStrings {
     let title: String
+    let summary: String
     static func localized(_ language: AppLanguage) -> BluetoothAudioRecoveryStrings {
         switch language {
-        case .zhTW, .zhHK, .zhHans: return .init(title: "藍牙喇叭連線修復")
-        default: return .init(title: "Bluetooth speaker recovery")
+        case .zhTW, .zhHK, .zhHans: return .init(title: "藍牙喇叭連線修復", summary: "指定藍牙裝置成為預設輸出時，自動修復音訊連線。")
+        default: return .init(title: "Bluetooth speaker recovery", summary: "Recover audio when a selected Bluetooth device becomes the default output.")
         }
     }
 }

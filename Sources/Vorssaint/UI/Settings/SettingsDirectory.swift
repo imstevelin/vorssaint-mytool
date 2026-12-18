@@ -340,7 +340,8 @@ enum SettingsDirectory {
                                        // so these follow the sidebar's order.
                                        featureKeywords: [
                                         (.musicBlock, [s.musicBlockTitle, s.musicBlockSection]),
-                                        (.mixer, [s.mixerSection, BluetoothAudioRecoveryStrings.localized(language).title]),
+                                        (.mixer, [s.mixerSection]),
+                                        (.bluetoothAudioRecovery, [BluetoothAudioRecoveryStrings.localized(language).title]),
                                         (.soundOutputSwitcher, [s.soundOutputSwitcherTitle]),
                                         (.audioPriority, [s.audioPrioritySection]),
                                         (.keepAwake, [s.globalHotkeySection, s.hotkeyToggle]),

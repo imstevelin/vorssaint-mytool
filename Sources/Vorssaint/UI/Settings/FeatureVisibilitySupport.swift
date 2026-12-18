@@ -58,7 +58,7 @@ enum SettingsSectionAnchor: String, CaseIterable, Hashable {
     case wallpaper
     case scratchpad
     case cleaningMode
-    case soundOutputSwitcher
+    case soundOutputSwitcher, bluetoothAudioRecovery
     case keyboardBrightnessShortcuts
     case fanControl
     case monitorAlerts
@@ -67,7 +67,7 @@ enum SettingsSectionAnchor: String, CaseIterable, Hashable {
     var page: SettingsPage {
         switch self {
         case .panelConfiguration, .mixer, .audioPriority, .musicBlocking,
-             .soundOutputSwitcher:
+             .soundOutputSwitcher, .bluetoothAudioRecovery:
             return .general
         case .keepAwake, .brightness, .extraBrightness, .bluetoothSleep, .workstation, .displayHiDPI: return .energy
         case .scrollDirection, .scrollZoom, .focusFollowsMouse, .smoothScroll, .linearScroll, .scrollSpeed, .mouseAcceleration, .mouseNavigation, .mouseButtonShortcuts,
@@ -379,6 +379,8 @@ extension AppFeature {
 
         case .mixer:
             return FeatureSettingsDestination(.general, sectionAnchor: .mixer)
+        case .bluetoothAudioRecovery:
+            return FeatureSettingsDestination(.general, sectionAnchor: .bluetoothAudioRecovery)
         case .soundOutputSwitcher:
             return FeatureSettingsDestination(.general, sectionAnchor: .soundOutputSwitcher)
         case .audioPriority:

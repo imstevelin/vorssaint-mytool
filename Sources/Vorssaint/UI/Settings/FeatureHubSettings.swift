@@ -1256,6 +1256,7 @@ extension AppFeature {
         case .diskImageInstaller:
             return FeatureStrings.diskImageInstaller(language).title
         case .mixer: return s.mixerSection
+        case .bluetoothAudioRecovery: return BluetoothAudioRecoveryStrings.localized(language).title
         case .soundOutputSwitcher: return s.soundOutputSwitcherTitle
         case .audioPriority: return hub.titleAudioPriority
         case .micMute: return s.micMuteName
@@ -1346,6 +1347,7 @@ extension AppFeature {
         case .urlCleaner: return hub.descURLCleaner
         case .diskImageInstaller:
             return FeatureStrings.diskImageInstaller(L10n.shared.language).hubDescription
+        case .bluetoothAudioRecovery: return BluetoothAudioRecoveryStrings.localized(L10n.shared.language).summary
         case .mixer: return hub.descMixer
         case .soundOutputSwitcher: return hub.descSoundOutputSwitcher
         case .audioPriority: return hub.descAudioPriority
