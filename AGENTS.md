@@ -58,6 +58,7 @@
 - 從最新乾淨 main 建立 `codex/sync-upstream-YYYYMMDD`，固定本輪官方 SHA。審核行為及相依性後一般 merge，逐項整合衝突；不得 squash 上游 merge、force-push main 或整份選 ours／theirs。
 - 對照客製契約檢查自動合併結果；官方有等效修正時驗證後縮小 fork 差異。官方新功能遵循既有功能啟用選擇，不替使用者自動開啟。
 - 完成相關回歸、完整 CI、建置與回退驗證後，以 PR 一般 merge 合回 main。更新 `docs/upstream-state.json` 與 `docs/upstream-sync/`，記錄來源、衝突取捨、驗證、延後項目與下次檢查。
+- 版本號跟進已整合的官方正式版。每次同步以固定 SHA 可追溯的正式 tag 和 `docs/upstream-state.json` 的 `official_release` 為準，將去掉前綴 `v` 的版本寫入 `Resources/Info.plist` 的 `CFBundleShortVersionString`。未發佈提交沿用該正式版號；beta 或尚未整合的官方版本不提前套用。同步更新版本回歸及 `FORK_RELEASE.md`。
 - 本輪截止後的新提交留待下一輪，除非使用者明確變更範圍；不要無限追逐上游。
 
 ## 驗證與正式交付
@@ -67,8 +68,8 @@
 - 原生動畫測試在登入且解鎖的圖形環境執行；保留失敗證據並定位原因，不放寬斷言來掩蓋失敗。非同步測試等待實際事件／佇列標記並設失敗上限，避免用固定短睡眠推定完成。
 - 建置、selftest、程序啟動或設定頁可用不等於實體螢幕、藍牙音訊、長錄影或耗電已驗證；紀錄中區分自動測試與實機驗收，不代填未做項目。
 - 使用者要求正式安裝／發版時，完成已授權交付。先保存舊 App 與自己的設定備份，再替換、驗證簽章與版本並啟動；保留原 bundle ID 與既有設定。
-- 發版提升 fork 版本與 build，同步更新 `Tests/SwitcherModelFeatureTests.swift` 的版本保護與支援提示決策、`FORK_RELEASE.md` 及 `docs/releases/`。標籤固定驗證提交；上傳對應 DMG／SHA-256，驗證公開下載，不覆蓋既有 tag 或公開資產。
-- fork 採獨立 `1.x` 版本。原 `release.yml` 限制官方 repo／actor，不代表 fork 會自動發版。Apple Development 簽署不等於 Developer ID 公證，依實際驗證結果說明。
+- 發版使用已整合的官方正式版號，fork 的 `CFBundleVersion` 獨立遞增，同步更新 `Tests/SwitcherModelFeatureTests.swift` 的版本保護與支援提示決策、`FORK_RELEASE.md` 及 `docs/releases/`。標籤固定驗證提交；上傳對應 DMG／SHA-256，驗證公開下載，不覆蓋既有 tag 或公開資產。
+- 相同版本號仍使用 fork 的 bundle ID、簽署與 Releases。官方支援邀請按產品身分控制。原 `release.yml` 限制官方 repo／actor，不代表 fork 會自動發版。Apple Development 簽署不等於 Developer ID 公證，依實際驗證結果說明。
 - 回退 App 使用保存的舊包與必要設定備份；回退原始碼使用修復 PR 或 `git revert -m 1 <merge SHA>`。保留歷史；重套被 revert 的官方 merge 需明確處理 revert，不假設相同上游 SHA 能再次帶回修改。
 
 ## 維護這份指引

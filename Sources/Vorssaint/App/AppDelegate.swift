@@ -2730,7 +2730,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func showSupportUpdateIntroIfNeeded() -> Bool {
         // Stable patches share one invitation, even if the first installed
         // version in this release series is a hotfix.
-        guard SupportUpdateIntroInfo.shouldShow(
+        guard AppInfo.showsUpstreamSupportInvitation, SupportUpdateIntroInfo.shouldShow(
             appVersion: AppInfo.version,
             lastSeenVersion: UserDefaults.standard.string(forKey: DefaultsKey.supportUpdateIntroVersion)
         ) else { return false }
@@ -3027,7 +3027,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     private func markSupportUpdateIntroSeenIfCurrentUpdate() {
-        guard SupportUpdateIntroInfo.matchesRelease(AppInfo.version) else { return }
+        guard AppInfo.showsUpstreamSupportInvitation,
+              SupportUpdateIntroInfo.matchesRelease(AppInfo.version) else { return }
         markSupportUpdateIntroSeen()
     }
 
